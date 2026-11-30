@@ -1,0 +1,91 @@
+import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getDb } from "@/db";
+import { getAgencySettings } from "@/server/settings";
+import { CheckCircle2, CircleDashed, Loader2 } from "lucide-react";
+import { checkDatabase, FUTURE_VERSION, getIntegrationStatuses, ROADMAP } from "@/server/system-status";
+import { AgencyForm } from "./agency-form";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Configurações" };
+
+export default async function SettingsPage() {
+  const db = getDb();
+  const [settings, integrations, health] = await Promise.all([getAgencySettings(db), getIntegrationStatuses(db), checkDatabase(db)]);
+
+  return (
+    <div className="space-y-8">
+      <PageHeader title="Configurações" description="Perfil da agência usado pela IA, integrações e estado do sistema." />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Agência</CardTitle>
+          <CardDescription>Essas informações personalizam as mensagens de abordagem e o score de compatibilidade.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AgencyForm settings={settings} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Integrações</CardTitle>
+          <CardDescription>Chaves e tokens ficam apenas no servidor e nunca são enviados ao navegador.</CardDescription>
+        </CardHeader>
+        <CardContent className="divide-y divide-border">
+          {integrations.map((i) => (
+            <div key={i.key} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-sm font-medium">{i.name}</p>
+                <p className="text-xs text-muted-foreground">{i.purpose}</p>
+                <p className="text-xs text-muted-foreground/80">{i.detail}</p>
+              </div>
+              <Badge tone={i.tone} className="self-start">
+                {i.label}
+              </Badge>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Sistema e roadmap</CardTitle>
+          <CardDescription>
+            {health.ok ? `Banco de dados ativo · ${health.latencyMs} ms · ${health.migrations} migrations aplicadas` : "Banco de dados indisponível"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6 md:grid-cols-2">
+          <ol className="space-y-3">
+            {ROADMAP.map((r) => (
+              <li key={r.phase} className="flex gap-3">
+                {r.status === "done" ? (
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-label="Concluída" />
+                ) : r.status === "next" ? (
+                  <Loader2 className="mt-0.5 size-4 shrink-0 text-primary" aria-label="Próxima" />
+                ) : (
+                  <CircleDashed className="mt-0.5 size-4 shrink-0 text-muted-foreground/60" aria-label="Pendente" />
+                )}
+                <div>
+                  <p className="text-sm font-medium">
+                    Fase {r.phase} · {r.title}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{r.description}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Versão futura</p>
+            <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
+              {FUTURE_VERSION.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

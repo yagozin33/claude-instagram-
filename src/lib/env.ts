@@ -1,0 +1,71 @@
+import { z } from "zod";
+
+if (typeof window !== "undefined") {
+  throw new Error("src/lib/env.ts só pode ser importado no servidor.");
+}
+
+const optionalString = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v ? v : undefined));
+
+const schema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  DATABASE_URL: z.string().url({ message: "DATABASE_URL precisa ser uma URL Postgres válida" }),
+  LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal"]).default("info"),
+  APP_URL: z.string().url().default("http://localhost:3000"),
+  /** Fuso usado para agrupar métricas por dia/semana/mês. */
+  APP_TIMEZONE: z.string().default("America/Sao_Paulo"),
+
+  // Proteção de acesso do administrador (obrigatória em produção)
+  ADMIN_PASSWORD: optionalString,
+  SESSION_SECRET: optionalString,
+
+  // Supabase (autenticação multiusuário — versão futura)
+  NEXT_PUBLIC_SUPABASE_URL: optionalString,
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalString,
+  SUPABASE_SERVICE_ROLE_KEY: optionalString,
+
+  // Criptografia de credenciais de integrações (32 bytes em base64)
+  ENCRYPTION_KEY: optionalString,
+
+  // IA — Anthropic Claude
+  ANTHROPIC_API_KEY: optionalString,
+
+  // Meta / Instagram Graph API
+  META_APP_ID: optionalString,
+  META_APP_SECRET: optionalString,
+  META_GRAPH_API_VERSION: z.string().default("v23.0"),
+  /** Token de longa duração (System User) com instagram_basic + pages_read_engagement. */
+  META_ACCESS_TOKEN: optionalString,
+  /** ID da conta Instagram Business que executa as consultas. */
+  META_IG_USER_ID: optionalString,
+});
+
+export type Env = z.infer<typeof schema>;
+
+let cached: Env | undefined;
+
+/** Lê e valida as variáveis de ambiente uma única vez. Lança erro descritivo se inválidas. */
+export function env(): Env {
+  if (cached) return cached;
+  const parsed = schema.safeParse(process.env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`).join("\n");
+    throw new Error(`Variáveis de ambiente inválidas:\n${issues}`);
+  }
+  cached = parsed.data;
+  return cached;
+}
+
+/** Quais integrações têm as variáveis mínimas configuradas (não significa que foram verificadas). */
+export function configuredSecrets() {
+  const e = env();
+  return {
+    supabase: Boolean(e.NEXT_PUBLIC_SUPABASE_URL && e.NEXT_PUBLIC_SUPABASE_ANON_KEY),
+    anthropic: Boolean(e.ANTHROPIC_API_KEY),
+    meta: Boolean(e.META_APP_ID && e.META_APP_SECRET),
+    encryption: Boolean(e.ENCRYPTION_KEY),
+  };
+}
