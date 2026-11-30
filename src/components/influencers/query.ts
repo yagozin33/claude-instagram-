@@ -12,6 +12,7 @@ export type FilterState = {
   pais: string[];
   cidade?: string;
   tag?: string;
+  sessao?: string;
   status: string[];
   categoria: string[];
   origem: string[];

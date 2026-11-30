@@ -64,7 +64,8 @@ export type AnalyzeView =
 export async function analyzeAction(usernameInput: string): Promise<ActionResult<AnalyzeView>> {
   try {
     const actor = await requireAdmin();
-    const r = await analyzeProfile(getDb(), usernameInput, getProfileProviders(), { actorId: actor.id });
+    const db = getDb();
+    const r = await analyzeProfile(db, usernameInput, await getProfileProviders(db), { actorId: actor.id });
     if (r.status === "created" || r.status === "updated") {
       revalidateAll(r.influencer.id);
       return { ok: true, data: { status: r.status, id: r.influencer.id, username: r.influencer.username, provider: r.provider, postsSaved: r.postsSaved } };

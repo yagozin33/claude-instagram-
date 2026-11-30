@@ -27,6 +27,8 @@ export type UpsertInfluencerInput = {
   mediaCount?: number | null;
   metrics?: ProfileMetrics | null;
   source: DataSource;
+  /** Origem das métricas, quando difere da origem do perfil (ex.: achado por hashtag, métricas via Business Discovery). */
+  metricsSource?: DataSource;
   isDemo?: boolean;
   createdBy?: string | null;
 };
@@ -57,7 +59,7 @@ function profileFields(input: UpsertInfluencerInput) {
     lastPostAt: m?.lastPostAt,
     metricsSampleSize: m ? m.sampleSize : undefined,
     metricsUpdatedAt: m || input.followersCount != null ? new Date() : undefined,
-    metricsSource: m || input.followersCount != null ? input.source : undefined,
+    metricsSource: m || input.followersCount != null ? (input.metricsSource ?? input.source) : undefined,
   });
 }
 
@@ -156,7 +158,7 @@ async function snapshotIfMetrics(tx: Tx, row: InfluencerRow, input: UpsertInflue
     avgLikes: row.avgLikes,
     avgComments: row.avgComments,
     engagementRate: row.engagementRate,
-    source: input.source,
+    source: input.metricsSource ?? input.source,
   });
 }
 

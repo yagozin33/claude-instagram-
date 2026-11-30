@@ -6,13 +6,16 @@ import { getAgencySettings } from "@/server/settings";
 import { CheckCircle2, CircleDashed, Loader2 } from "lucide-react";
 import { checkDatabase, FUTURE_VERSION, getIntegrationStatuses, ROADMAP } from "@/server/system-status";
 import { AgencyForm } from "./agency-form";
+import { MetaCard } from "@/components/integrations/meta-card";
+import { getMetaStatus } from "@/server/meta/connection";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Configurações" };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ meta?: string }> }) {
+  const { meta } = await searchParams;
   const db = getDb();
-  const [settings, integrations, health] = await Promise.all([getAgencySettings(db), getIntegrationStatuses(db), checkDatabase(db)]);
+  const [settings, integrations, health, metaStatus] = await Promise.all([getAgencySettings(db), getIntegrationStatuses(db), checkDatabase(db), getMetaStatus(db)]);
 
   return (
     <div className="space-y-8">
@@ -25,6 +28,16 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <AgencyForm settings={settings} />
+        </CardContent>
+      </Card>
+
+      <Card id="integracoes">
+        <CardHeader>
+          <CardTitle>Instagram (Meta)</CardTitle>
+          <CardDescription>Conta Instagram Business usada para buscar hashtags e dados públicos de perfis pela API oficial.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MetaCard status={metaStatus} callback={meta} />
         </CardContent>
       </Card>
 

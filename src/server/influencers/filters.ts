@@ -31,6 +31,7 @@ export const influencerFiltersSchema = z.object({
     z.array(z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/)).catch([]),
   ),
   cidade: text,
+  sessao: z.preprocess((v) => (typeof v === "string" && v ? v : undefined), z.uuid().optional()).catch(undefined),
   tag: z.preprocess((v) => (typeof v === "string" && v.trim() ? v.trim().toLowerCase() : undefined), z.string().max(40).optional()),
   status: many(INFLUENCER_STATUSES),
   categoria: many(["high", "medium", "low", "none"] as const),
@@ -100,6 +101,7 @@ export function buildInfluencerWhere(f: InfluencerFilters): SQL | undefined {
   if (f.nicho.length) c.push(or(inArray(influencers.primaryNiche, f.nicho), sql`${influencers.niches} && ARRAY[${sql.join(f.nicho.map((n) => sql`${n}`), sql`, `)}]::niche[]`));
   if (f.pais.length) c.push(inArray(influencers.country, f.pais));
   if (f.cidade) c.push(ilike(influencers.city, `%${escapeLike(f.cidade)}%`));
+  if (f.sessao) c.push(sql`EXISTS (SELECT 1 FROM session_results sr WHERE sr.influencer_id = ${influencers.id} AND sr.session_id = ${f.sessao}::uuid)`);
   if (f.tag) c.push(sql`${influencers.tags} @> ARRAY[${f.tag}]::text[]`);
   if (f.status.length) c.push(inArray(influencers.status, f.status));
   if (f.categoria.length) {
