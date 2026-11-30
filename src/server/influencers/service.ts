@@ -15,7 +15,7 @@ import {
   statusHistory,
 } from "@/db/schema";
 import { extractHashtags, parseUsername } from "@/lib/domain/instagram";
-import { INFLUENCER_STATUSES, NICHES, type InfluencerStatus } from "@/lib/domain/labels";
+import { NICHES, SELECTABLE_STATUSES, type InfluencerStatus } from "@/lib/domain/labels";
 import { computeProfileMetrics } from "@/lib/domain/metrics";
 import { childLogger } from "@/lib/logger";
 import type { ProfileDataProvider, ProviderProfile } from "@/server/providers/types";
@@ -264,12 +264,8 @@ export async function saveProviderProfile(
     postsSaved++;
   }
 
-  let row = influencer;
-  if (row.status === "new_profile") {
-    await db.insert(statusHistory).values({ influencerId: row.id, fromStatus: "new_profile", toStatus: "pending_analysis", reason: "Dados públicos obtidos", changedBy: opts.actorId ?? null });
-    [row] = await db.update(influencers).set({ status: "pending_analysis" }).where(eq(influencers.id, row.id)).returning();
-  }
-  return { influencer: row, created, postsSaved };
+  // Fase 6: obter dados públicos não muda mais o status (continua "Descoberto").
+  return { influencer, created, postsSaved };
 }
 
 // ─── Notas ─────────────────────────────────────────────────────────────────
@@ -292,7 +288,7 @@ export const bulkActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("approve") }),
   z.object({ type: z.literal("reject"), reason: z.string().trim().max(300).optional() }),
   z.object({ type: z.literal("restore") }),
-  z.object({ type: z.literal("set_status"), status: z.enum(INFLUENCER_STATUSES) }),
+  z.object({ type: z.literal("set_status"), status: z.enum(SELECTABLE_STATUSES as [InfluencerStatus, ...InfluencerStatus[]]) }),
   z.object({
     type: z.literal("categorize"),
     primaryNiche: z.enum(NICHES).optional(),

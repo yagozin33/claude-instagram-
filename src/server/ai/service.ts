@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/db";
-import { aiAnalyses, aiUsage, influencerPosts, influencers } from "@/db/schema";
+import { aiAnalyses, aiUsage, influencerPosts, influencers, statusHistory } from "@/db/schema";
 import { env } from "@/lib/env";
 import { childLogger } from "@/lib/logger";
 import { getAgencySettings } from "@/server/settings";
@@ -219,6 +219,11 @@ export async function analyzeInfluencer(
     if (inf.niches.length === 0 && detected.length) patch.niches = detected;
     if (inf.languageSource !== "manual" && o.language) Object.assign(patch, { language: o.language, languageSource: "ai_inferred" });
     if (inf.locationSource !== "manual" && country) Object.assign(patch, { country, city, locationSource: "ai_inferred" });
+    // Pipeline: "Descoberto" → "Analisado" (com histórico). Status mais avançados não mudam.
+    if (inf.status === "new_profile" || inf.status === "pending_analysis") {
+      patch.status = "analyzed";
+      await tx.insert(statusHistory).values({ influencerId, fromStatus: inf.status, toStatus: "analyzed", reason: "Análise com IA concluída", changedBy: opts.actorId ?? null, createdAt: now });
+    }
     await tx.update(influencers).set(patch).where(eq(influencers.id, influencerId));
     return a.id;
   });

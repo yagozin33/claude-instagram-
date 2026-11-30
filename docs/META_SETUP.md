@@ -17,7 +17,7 @@ O mesmo conteúdo aparece no app em **Configurações → Instagram (Meta) → G
 ## 3. Permissões e recursos
 | Item | Para quê |
 |---|---|
-| `instagram_basic` | Dados da conta e Business Discovery |
+| `instagram_basic`, `instagram_manage_insights` | Dados da conta e Business Discovery (a documentação atual exige as duas) |
 | `pages_show_list`, `pages_read_engagement` | Encontrar a conta Instagram ligada à Página |
 | `business_management` | Páginas dentro de um Business Manager |
 | **Instagram Public Content Access** | **Obrigatório** para a busca por hashtag |

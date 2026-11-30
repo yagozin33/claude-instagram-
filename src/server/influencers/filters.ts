@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, type AnyColumn, gte, ilike, inArray, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { influencers } from "@/db/schema";
-import { INFLUENCER_STATUSES, NICHES } from "@/lib/domain/labels";
+import { INFLUENCER_STATUSES, LEGACY_STATUS_ALIASES, NICHES } from "@/lib/domain/labels";
 
 const SOURCES = ["meta_hashtag", "meta_business_discovery", "manual", "csv_import", "licensed_provider", "demo"] as const;
 export const SORTS = ["priority", "score", "followers", "engagement", "discovered", "username"] as const;
@@ -103,7 +103,7 @@ export function buildInfluencerWhere(f: InfluencerFilters): SQL | undefined {
   if (f.cidade) c.push(ilike(influencers.city, `%${escapeLike(f.cidade)}%`));
   if (f.sessao) c.push(sql`EXISTS (SELECT 1 FROM session_results sr WHERE sr.influencer_id = ${influencers.id} AND sr.session_id = ${f.sessao}::uuid)`);
   if (f.tag) c.push(sql`${influencers.tags} @> ARRAY[${f.tag}]::text[]`);
-  if (f.status.length) c.push(inArray(influencers.status, f.status));
+  if (f.status.length) c.push(inArray(influencers.status, [...new Set(f.status.flatMap((s) => [s, ...(LEGACY_STATUS_ALIASES[s] ?? [])]))]));
   if (f.categoria.length) {
     const cats = f.categoria.filter((x) => x !== "none") as ("high" | "medium" | "low")[];
     c.push(or(cats.length ? inArray(influencers.potentialCategory, cats) : undefined, f.categoria.includes("none") ? isNull(influencers.potentialCategory) : undefined));

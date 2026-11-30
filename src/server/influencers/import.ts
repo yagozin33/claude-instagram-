@@ -2,7 +2,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "@/db";
 import { auditLog, influencerSnapshots, influencers, notes, statusHistory } from "@/db/schema";
 import { InvalidUsernameError, parseUsername } from "@/lib/domain/instagram";
-import { INFLUENCER_STATUSES, NICHE_LABELS, NICHES, STATUS_LABELS, type InfluencerStatus, type Niche } from "@/lib/domain/labels";
+import { INFLUENCER_STATUSES, NICHE_LABELS, NICHES, SELECTABLE_STATUSES, STATUS_LABELS, type InfluencerStatus, type Niche } from "@/lib/domain/labels";
 import { childLogger } from "@/lib/logger";
 import { upsertInfluencer } from "./repository";
 import type { ParsedSheet } from "./spreadsheet";
@@ -152,7 +152,9 @@ export function parseGender(raw: string): "female" | "male" | "other" | null {
 
 const STATUS_INDEX = new Map<string, InfluencerStatus>([
   ...INFLUENCER_STATUSES.map((s) => [norm(s), s] as const),
-  ...INFLUENCER_STATUSES.map((s) => [norm(STATUS_LABELS[s]), s] as const),
+  // Rótulos antigos (antes da Fase 6) continuam reconhecidos em planilhas.
+  ...([["novo perfil", "new_profile"], ["analise pendente", "new_profile"], ["mensagem gerada", "message_generated"], ["parceria fechada", "partnership_closed"]] as const).map(([k, v]) => [norm(k), v] as const),
+  ...SELECTABLE_STATUSES.map((s) => [norm(STATUS_LABELS[s]), s] as const),
 ]);
 
 // ─── Validação ─────────────────────────────────────────────────────────────

@@ -13,6 +13,11 @@ export const influencerStatusEnum = pgEnum("influencer_status", [
   "interested",
   "not_interested",
   "partnership_closed",
+  // Fase 6 (apenas acrescentados — nada foi renomeado ou removido)
+  "analyzed",
+  "rejected",
+  "awaiting_send",
+  "follow_up_required",
 ]);
 
 export const potentialCategoryEnum = pgEnum("potential_category", ["high", "medium", "low"]);

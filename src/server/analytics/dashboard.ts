@@ -16,8 +16,8 @@ import type { Bucket, ResolvedPeriod } from "./period";
 
 export type DashboardOptions = { includeDemo: boolean; timezone: string };
 
-const APPROVED_PLUS = sql`('approved','message_generated','contacted','replied','interested','not_interested','partnership_closed')`;
-const CONTACTED_PLUS = sql`('contacted','replied','interested','not_interested','partnership_closed')`;
+const APPROVED_PLUS = sql`('approved','message_generated','awaiting_send','contacted','follow_up_required','replied','interested','not_interested','partnership_closed')`;
+const CONTACTED_PLUS = sql`('contacted','follow_up_required','replied','interested','not_interested','partnership_closed')`;
 const REPLIED_PLUS = sql`('replied','interested','not_interested','partnership_closed')`;
 
 function baseCte(includeDemo: boolean): SQL {
@@ -129,7 +129,7 @@ export async function getFunnel(db: Database, from: Date | null, to: Date, opts:
         EXISTS (SELECT 1 FROM ai_analyses a WHERE a.influencer_id = c.id) AS analyzed,
         EXISTS (SELECT 1 FROM status_history s WHERE s.influencer_id = c.id AND s.to_status IN ${APPROVED_PLUS}) AS approved,
         EXISTS (SELECT 1 FROM outreach_messages m WHERE m.influencer_id = c.id)
-          OR EXISTS (SELECT 1 FROM status_history s WHERE s.influencer_id = c.id AND s.to_status IN ('message_generated','contacted','replied','interested','not_interested','partnership_closed')) AS messaged,
+          OR EXISTS (SELECT 1 FROM status_history s WHERE s.influencer_id = c.id AND s.to_status IN ('message_generated','awaiting_send','contacted','follow_up_required','replied','interested','not_interested','partnership_closed')) AS messaged,
         EXISTS (SELECT 1 FROM contact x WHERE x.influencer_id = c.id) AS contacted,
         EXISTS (SELECT 1 FROM reply x WHERE x.influencer_id = c.id) AS replied,
         EXISTS (SELECT 1 FROM status_history s WHERE s.influencer_id = c.id AND s.to_status IN ('interested','partnership_closed')) AS interested,

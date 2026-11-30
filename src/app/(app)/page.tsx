@@ -14,7 +14,8 @@ import {
   MESSAGE_STYLE_LABELS,
   NICHE_LABELS,
   STATUS_LABELS,
-  INFLUENCER_STATUSES,
+  SELECTABLE_STATUSES,
+  LEGACY_STATUS_ALIASES,
   type InfluencerStatus,
   type Niche,
 } from "@/lib/domain/labels";
@@ -231,10 +232,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </CardHeader>
           <CardContent>
             <BarList
-              items={INFLUENCER_STATUSES.map((s) => ({
+              items={SELECTABLE_STATUSES.map((s) => ({
                 key: s,
                 label: STATUS_LABELS[s as InfluencerStatus],
-                value: dist.statuses.find((x) => x.key === s)?.count ?? 0,
+                value: [s, ...(LEGACY_STATUS_ALIASES[s] ?? [])].reduce((sum, k) => sum + (dist.statuses.find((x) => x.key === k)?.count ?? 0), 0),
               }))}
             />
           </CardContent>
@@ -309,7 +310,7 @@ function describe(f: ActivityItem) {
   const u = <span className="font-medium">@{f.username}</span>;
   switch (f.kind) {
     case "status":
-      return f.extra == null && f.detail === "new_profile" ? <>{u} foi adicionado à base</> : <>{u} → {STATUS_LABELS[f.detail as InfluencerStatus]}</>;
+      return f.extra == null && (f.detail === "new_profile" || f.detail === "pending_analysis") ? <>{u} foi adicionado à base</> : <>{u} → {STATUS_LABELS[f.detail as InfluencerStatus]}</>;
     case "contact":
       return f.detail === "reply_received" ? <>{u} respondeu</> : f.detail === "message_sent" ? <>Mensagem enviada para {u}</> : f.detail === "follow_up_sent" ? <>Follow-up enviado para {u}</> : <>Contato registrado com {u}</>;
     case "analysis":

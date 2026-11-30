@@ -22,7 +22,7 @@ export const META_GUIDE: GuideStep[] = [
   {
     title: "3. Permissões e recursos necessários",
     items: [
-      "instagram_basic — ler dados da sua conta e usar Business Discovery.",
+      "instagram_basic e instagram_manage_insights — ler dados da sua conta e usar Business Discovery (dados públicos de outros perfis).",
       "pages_show_list e pages_read_engagement — encontrar a conta Instagram ligada à sua Página.",
       "business_management — necessário quando a Página está num Business Manager.",
       "Recurso “Instagram Public Content Access” — OBRIGATÓRIO para a busca por hashtag (ig_hashtag_search, top_media, recent_media).",

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { InvalidUsernameError } from "@/lib/domain/instagram";
-import { INFLUENCER_STATUSES } from "@/lib/domain/labels";
+import { SELECTABLE_STATUSES, type InfluencerStatus } from "@/lib/domain/labels";
 import { childLogger } from "@/lib/logger";
 import { requireAdmin } from "@/server/auth";
 import { parseInfluencerFilters } from "@/server/influencers/filters";
@@ -95,7 +95,7 @@ export async function updateAttributesAction(id: string, input: AttributesInput)
 export async function setStatusAction(id: string, status: string): Promise<ActionResult> {
   try {
     const actor = await requireAdmin();
-    const s = z.enum(INFLUENCER_STATUSES).parse(status);
+    const s = z.enum(SELECTABLE_STATUSES as [InfluencerStatus, ...InfluencerStatus[]]).parse(status);
     await setInfluencerStatus(getDb(), id, s, { actorId: actor.id, reason: "Alterado manualmente" });
     revalidateAll(id);
     return { ok: true, message: "Status atualizado." };

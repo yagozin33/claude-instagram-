@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { INFLUENCER_STATUSES, STATUS_LABELS, type InfluencerStatus } from "@/lib/domain/labels";
+import { SELECTABLE_STATUSES, STATUS_LABELS, type InfluencerStatus } from "@/lib/domain/labels";
 
 export function StatusSelect({ id, status }: { id: string; status: InfluencerStatus }) {
-  const [value, setValue] = useState(status);
+  // Status legado "pending_analysis" é exibido como "Descoberto".
+  const [value, setValue] = useState<InfluencerStatus>(status === "pending_analysis" ? "new_profile" : status);
   const [pending, start] = useTransition();
   const toast = useToast();
   const router = useRouter();
@@ -41,7 +42,7 @@ export function StatusSelect({ id, status }: { id: string; status: InfluencerSta
           });
         }}
       >
-        {INFLUENCER_STATUSES.map((s) => (
+        {SELECTABLE_STATUSES.map((s) => (
           <option key={s} value={s}>
             {STATUS_LABELS[s]}
           </option>

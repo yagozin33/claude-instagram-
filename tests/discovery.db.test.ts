@@ -143,7 +143,7 @@ describe("motor de descoberta", () => {
     expect(links.find((l) => l.influencerId === ja.id)!.isNew).toBe(false);
 
     const [ana] = await db().select().from(influencers).where(eq(influencers.username, "ana.moda"));
-    expect(ana).toMatchObject({ source: "meta_hashtag", metricsSource: "meta_business_discovery", status: "pending_analysis", followersCount: 50_000, igUserId: "id-ana.moda" });
+    expect(ana).toMatchObject({ source: "meta_hashtag", metricsSource: "meta_business_discovery", status: "new_profile", followersCount: 50_000, igUserId: "id-ana.moda" });
     expect(await db().select().from(influencers).where(eq(influencers.username, "pequena"))).toHaveLength(0); // filtrado não é salvo
 
     // Paginação respeitou o cursor e o limite por etapa (100 posts → 50 em destaque + 50 recentes).

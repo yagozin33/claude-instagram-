@@ -9,8 +9,12 @@ import { GraphClient, GraphError } from "./graph";
 
 const log = childLogger("meta.connection");
 
-/** Permissões pedidas no login. A busca por hashtag ainda exige o recurso "Instagram Public Content Access" aprovado no App Review. */
-export const META_SCOPES = ["instagram_basic", "pages_show_list", "pages_read_engagement", "business_management"];
+/**
+ * Permissões pedidas no login (conforme a documentação atual da Meta):
+ * Business Discovery exige instagram_basic + instagram_manage_insights + pages_read_engagement.
+ * A busca por hashtag ainda exige o recurso "Instagram Public Content Access" aprovado no App Review.
+ */
+export const META_SCOPES = ["instagram_basic", "instagram_manage_insights", "pages_show_list", "pages_read_engagement", "business_management"];
 
 export type MetaCredentials = {
   accessToken: string;

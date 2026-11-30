@@ -215,7 +215,7 @@ describe("analisar perfil (Business Discovery)", () => {
     if (r.status !== "created") return;
     expect(r.influencer).toMatchObject({
       username: "criadora.real", igUserId: "123456", followersCount: 48000, avgLikes: 1700, avgComments: 60, engagementRate: 3.667,
-      metricsSampleSize: 3, metricsSource: "meta_business_discovery", status: "pending_analysis", country: null,
+      metricsSampleSize: 3, metricsSource: "meta_business_discovery", status: "new_profile", country: null,
     });
     const posts = await db().select().from(influencerPosts).where(eq(influencerPosts.influencerId, r.influencer.id));
     expect(posts).toHaveLength(4);

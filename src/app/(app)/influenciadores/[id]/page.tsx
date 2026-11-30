@@ -29,7 +29,7 @@ const CONTACT_LABELS: Record<string, string> = {
   reply_received: "Resposta recebida",
   marked_interested: "Marcado como interessado",
   marked_not_interested: "Marcado como não interessado",
-  partnership_closed: "Parceria fechada",
+  partnership_closed: "Convertido",
   other: "Contato",
 };
 
@@ -273,7 +273,10 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
                   <li key={h.id} className="text-sm">
                     <span className="absolute -left-[5px] mt-1.5 size-2.5 rounded-full border-2 border-surface bg-primary" aria-hidden />
                     <p>
-                      {h.fromStatus ? (
+                      {h.fromStatus && STATUS_LABELS[h.fromStatus] === STATUS_LABELS[h.toStatus] ? (
+                        // Transição legada com o mesmo rótulo (ex.: "Análise pendente", hoje exibida como "Descoberto").
+                        <span className="font-medium">{h.reason ?? STATUS_LABELS[h.toStatus]}</span>
+                      ) : h.fromStatus ? (
                         <>
                           {STATUS_LABELS[h.fromStatus]} → <span className="font-medium">{STATUS_LABELS[h.toStatus]}</span>
                         </>
@@ -283,7 +286,7 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {formatDateTime(h.createdAt)}
-                      {h.reason ? ` · ${h.reason}` : ""}
+                      {h.reason && !(h.fromStatus && STATUS_LABELS[h.fromStatus] === STATUS_LABELS[h.toStatus]) ? ` · ${h.reason}` : ""}
                     </p>
                   </li>
                 ))}

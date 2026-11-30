@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
-import { CATEGORY_LABELS, INFLUENCER_STATUSES, LANGUAGE_LABELS, NICHES, NICHE_LABELS, SOURCE_LABELS, STATUS_LABELS } from "@/lib/domain/labels";
+import { CATEGORY_LABELS, SELECTABLE_STATUSES, LANGUAGE_LABELS, NICHES, NICHE_LABELS, SOURCE_LABELS, STATUS_LABELS } from "@/lib/domain/labels";
 import { cn } from "@/lib/utils";
 import { countryName, emptyFilters, toQuery, type FilterState } from "./query";
 export { countryName, emptyFilters, toQuery, type FilterState };
@@ -101,7 +101,7 @@ export function FilterBar({ filters, countries, hasDemo }: { filters: FilterStat
             <Label htmlFor="f-tag">Tag</Label>
             <Input id="f-tag" value={draft.tag ?? ""} onChange={(e) => setDraft((d) => ({ ...d, tag: e.target.value || undefined }))} placeholder="Ex.: lote-1" className="sm:max-w-xs" />
           </div>
-          <Chips label="Status" options={Object.fromEntries(INFLUENCER_STATUSES.map((s) => [s, STATUS_LABELS[s]]))} selected={draft.status} onToggle={(v) => toggle("status", v)} />
+          <Chips label="Status" options={Object.fromEntries(SELECTABLE_STATUSES.map((s) => [s, STATUS_LABELS[s]]))} selected={draft.status} onToggle={(v) => toggle("status", v)} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Chips label="Potencial" options={CAT_OPTIONS} selected={draft.categoria} onToggle={(v) => toggle("categoria", v)} />
             <Chips

@@ -1,11 +1,22 @@
 /** Rótulos em português para os enums do banco — fonte única para UI e exportações. */
 
+/**
+ * Pipeline global de prospecção, na ordem do funil (a ordem define "mais avançado").
+ * Valores do banco preservados desde a Fase 1; os rótulos mudaram na Fase 6:
+ *  new_profile → "Descoberto", message_generated → "Abordagem preparada",
+ *  partnership_closed → "Convertido". `pending_analysis` é legado (exibido como
+ *  "Descoberto", não é mais atribuído, continua no histórico).
+ */
 export const INFLUENCER_STATUSES = [
   "new_profile",
   "pending_analysis",
+  "analyzed",
   "approved",
+  "rejected",
   "message_generated",
+  "awaiting_send",
   "contacted",
+  "follow_up_required",
   "replied",
   "interested",
   "not_interested",
@@ -13,16 +24,25 @@ export const INFLUENCER_STATUSES = [
 ] as const;
 export type InfluencerStatus = (typeof INFLUENCER_STATUSES)[number];
 
+/** Status que podem ser escolhidos na interface (sem o legado). */
+export const SELECTABLE_STATUSES = INFLUENCER_STATUSES.filter((s) => s !== "pending_analysis");
+/** Status legados exibidos/filtrados junto com outro. */
+export const LEGACY_STATUS_ALIASES: Partial<Record<InfluencerStatus, InfluencerStatus[]>> = { new_profile: ["pending_analysis"] };
+
 export const STATUS_LABELS: Record<InfluencerStatus, string> = {
-  new_profile: "Novo perfil",
-  pending_analysis: "Análise pendente",
+  new_profile: "Descoberto",
+  pending_analysis: "Descoberto",
+  analyzed: "Analisado",
   approved: "Aprovado",
-  message_generated: "Mensagem gerada",
+  rejected: "Rejeitado",
+  message_generated: "Abordagem preparada",
+  awaiting_send: "Aguardando envio",
   contacted: "Contatado",
+  follow_up_required: "Follow-up necessário",
   replied: "Respondeu",
   interested: "Interessado",
   not_interested: "Não interessado",
-  partnership_closed: "Parceria fechada",
+  partnership_closed: "Convertido",
 };
 
 export const NICHES = [

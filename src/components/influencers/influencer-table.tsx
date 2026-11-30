@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { INFLUENCER_STATUSES, NICHES, NICHE_LABELS, STATUS_LABELS, type InfluencerStatus, type Niche } from "@/lib/domain/labels";
+import { SELECTABLE_STATUSES, NICHES, NICHE_LABELS, STATUS_LABELS, type InfluencerStatus, type Niche } from "@/lib/domain/labels";
 import { cn, formatCompact, formatDate, formatPercent } from "@/lib/utils";
 
 export type TableRow = {
@@ -251,7 +251,7 @@ export function InfluencerTable({ rows, total, filters, page, pageCount }: Props
               </Dropdown.Trigger>
               <Dropdown.Portal>
                 <Dropdown.Content align="end" sideOffset={6} className="z-50 min-w-48 rounded-lg border border-border bg-surface p-1 shadow-lg">
-                  {INFLUENCER_STATUSES.map((s) => (
+                  {SELECTABLE_STATUSES.map((s) => (
                     <Dropdown.Item key={s} onSelect={() => run({ type: "set_status", status: s })} className="cursor-pointer rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-surface-muted">
                       {STATUS_LABELS[s]}
                     </Dropdown.Item>

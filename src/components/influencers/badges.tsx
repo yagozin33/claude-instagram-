@@ -5,9 +5,13 @@ import { cn } from "@/lib/utils";
 const STATUS_TONE: Record<InfluencerStatus, "neutral" | "info" | "primary" | "success" | "warning" | "danger"> = {
   new_profile: "neutral",
   pending_analysis: "neutral",
+  analyzed: "neutral",
   approved: "info",
+  rejected: "danger",
   message_generated: "info",
+  awaiting_send: "warning",
   contacted: "primary",
+  follow_up_required: "warning",
   replied: "primary",
   interested: "success",
   not_interested: "danger",
