@@ -57,6 +57,7 @@ function profileFields(input: UpsertInfluencerInput) {
     lastPostAt: m?.lastPostAt,
     metricsSampleSize: m ? m.sampleSize : undefined,
     metricsUpdatedAt: m || input.followersCount != null ? new Date() : undefined,
+    metricsSource: m || input.followersCount != null ? input.source : undefined,
   });
 }
 

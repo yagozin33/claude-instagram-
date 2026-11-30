@@ -37,6 +37,10 @@ const schema = z.object({
   META_APP_ID: optionalString,
   META_APP_SECRET: optionalString,
   META_GRAPH_API_VERSION: z.string().default("v23.0"),
+  /** Token de longa duração (System User) com instagram_basic + pages_read_engagement. */
+  META_ACCESS_TOKEN: optionalString,
+  /** ID da conta Instagram Business que executa as consultas. */
+  META_IG_USER_ID: optionalString,
 });
 
 export type Env = z.infer<typeof schema>;

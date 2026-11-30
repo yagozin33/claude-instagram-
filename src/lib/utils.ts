@@ -17,3 +17,8 @@ export function formatDateTime(d: Date | string | null | undefined) {
   if (!d) return "—";
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(d));
 }
+
+export function formatDate(d: Date | string | null | undefined) {
+  if (!d) return "—";
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(new Date(d));
+}

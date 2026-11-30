@@ -57,6 +57,8 @@ export const influencers = pgTable(
     lastPostAt: timestamp("last_post_at", { withTimezone: true }),
     metricsSampleSize: smallint("metrics_sample_size"),
     metricsUpdatedAt: timestamp("metrics_updated_at", { withTimezone: true }),
+    /** De onde vieram as métricas atuais (API oficial, CSV informado pelo usuário, provedor…). */
+    metricsSource: dataSourceEnum("metrics_source"),
 
     primaryNiche: nicheEnum("primary_niche"),
     niches: nicheEnum("niches").array().notNull().default(sql`ARRAY[]::niche[]`),
@@ -81,7 +83,9 @@ export const influencers = pgTable(
     tags: text("tags").array().notNull().default(sql`ARRAY[]::text[]`),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     discoveredAt: timestamp("discovered_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Rejeitado pela agência (sai das listas e do painel; pode ser restaurado). */
     archivedAt: timestamp("archived_at", { withTimezone: true }),
+    archiveReason: text("archive_reason"),
     ...timestamps,
   },
   (t) => [
@@ -97,6 +101,9 @@ export const influencers = pgTable(
     index("influencers_engagement_idx").on(t.engagementRate),
     index("influencers_score_idx").on(t.potentialScore),
     index("influencers_priority_idx").on(t.priorityScore),
+    index("influencers_discovered_idx").on(t.discoveredAt),
+    index("influencers_username_trgm").using("gin", sql`${t.username} gin_trgm_ops`),
+    index("influencers_full_name_trgm").using("gin", sql`${t.fullName} gin_trgm_ops`),
   ],
 );
 

@@ -48,7 +48,8 @@ export async function getDataCounts(db: Database) {
  */
 export async function getIntegrationStatuses(db: Database): Promise<IntegrationStatusView[]> {
   const secrets = configuredSecrets();
-  const access = accessMode(env());
+  const e = env();
+  const access = accessMode(e);
   const rows = await db.select().from(integrations);
   const meta = rows.find((r) => r.provider === "meta_graph");
 
@@ -66,7 +67,7 @@ export async function getIntegrationStatuses(db: Database): Promise<IntegrationS
         key: "meta",
         name: "Meta · Instagram Graph API",
         purpose: "Busca por hashtag e dados públicos de contas Business/Creator",
-        label: secrets.meta ? "App configurado · conta não conectada" : "Não configurada",
+        label: e.META_ACCESS_TOKEN && e.META_IG_USER_ID ? "Token configurado · não verificado" : secrets.meta ? "App configurado · conta não conectada" : "Não configurada",
         tone: secrets.meta ? "warning" : "neutral",
         detail: "Requer conta Instagram Business vinculada a uma Página e aprovação do recurso Instagram Public Content Access (App Review). Conexão na Fase 4.",
       };
@@ -115,8 +116,8 @@ export const ROADMAP = [
   { phase: 0, title: "Fundação e interface", description: "Projeto, design system, layout, configuração e logs", status: "done" },
   { phase: 1, title: "Banco de dados e segurança", description: "Schema, migrations, RLS, deduplicação, acesso do administrador", status: "done" },
   { phase: 2, title: "Painel e análises", description: "KPIs, funil, atividade, desempenho por estilo de mensagem", status: "done" },
-  { phase: 3, title: "Influenciadores e importação CSV", description: "Tabela, cadastro manual, CSV, filtros, ações em massa, exportação", status: "next" },
-  { phase: 4, title: "Descoberta por hashtag", description: "Meta Graph API, sessões com fila, cota, pausar/retomar", status: "pending" },
+  { phase: 3, title: "Influenciadores e importação CSV", description: "Tabela, cadastro manual, CSV, filtros, ações em massa, exportação", status: "done" },
+  { phase: 4, title: "Descoberta por hashtag", description: "Meta Graph API, sessões com fila, cota, pausar/retomar", status: "next" },
   { phase: 5, title: "Análise e score com IA", description: "Score 0–100, categoria, justificativa, ranking de prioridade", status: "pending" },
   { phase: 6, title: "Mensagens com IA", description: "3 estilos, PT/ES/EN, rodízio, aprovação, copiar", status: "pending" },
   { phase: 7, title: "CRM e campanhas", description: "Perfil individual, status, histórico, notas, campanhas", status: "pending" },

@@ -102,6 +102,27 @@ outra conta. Usa lock por perfil para workers concorrentes. Tudo isso é coberto
   item do histórico ganha o selo "demo".
 - O status das integrações exibido no app é honesto: "Conectada" só aparece após verificação real.
 
+## Gestão de influenciadores (Fase 3)
+
+| Recurso | Como funciona |
+|---|---|
+| Tabela | Paginada (50 por página), com ordenação por prioridade, score, seguidores, engajamento, data ou username. Os filtros ficam na URL, então dá para salvar nos favoritos e compartilhar a visualização. |
+| Filtros | Busca (@username, nome, bio), seguidores, engajamento, score, nicho, país, cidade, tag, status, potencial, gênero, idioma, origem, e-mail e dados de demonstração. Todos combináveis. |
+| Analisar perfil | Busca dados públicos pela **Meta Business Discovery** (só contas Business/Creator). Sem integração configurada, informa o que falta e **não cria dados**. |
+| Cadastro manual | Username ou URL. Atributos informados ficam marcados como "informado manualmente". **Métricas não são digitáveis.** |
+| Importação | CSV (`,` `;` tab) ou `.xlsx`, até 5 MB e 5.000 linhas. As colunas são reconhecidas em PT/ES/EN. A prévia mostra novos, existentes, duplicados no arquivo e inválidos. Para perfis existentes há três políticas: ignorar, preencher vazios ou atualizar. É possível aplicar uma tag ao lote. |
+| Exportação | CSV (UTF-8 com BOM) ou Excel, exatamente com os filtros atuais. Célula vazia = indisponível. O arquivo pode ser reimportado. |
+| Ações em massa | Aprovar, rejeitar/restaurar, alterar status, categorizar (nicho + tags) e excluir. Funcionam na página atual ou em "todos os resultados do filtro" (até 5.000). Status alterados geram histórico. |
+| Perfil | Métricas com fonte e data, bio, posts recentes (com "curtidas ocultas" quando for o caso), análises de IA, mensagens, notas, histórico de status e de contato, campanhas e evolução de seguidores. |
+
+**Regras de dados:**
+- Métricas só vêm da API oficial ou de planilha. As de planilha ficam marcadas com a fonte "Importação CSV" e um selo *CSV* na tabela.
+- Planilhas **nunca** sobrescrevem métricas obtidas pela API oficial.
+- Valores não reconhecidos (ex.: "muitos", "alto") são descartados com aviso, nunca estimados. Contagens ambíguas como "1.5" também são descartadas.
+- O engajamento só é calculado com ≥ 3 posts com curtidas visíveis.
+- Gênero e localização não existem na API do Instagram. Aqui eles vêm apenas de informação manual ou de planilha.
+- "Rejeitar" tira o perfil da lista e do painel sem apagá-lo. "Excluir" é permanente e pede confirmação.
+
 ## Métricas do painel (definições)
 
 | Indicador | Definição |
@@ -127,8 +148,8 @@ dia (7 e 30 dias), semana (90 dias) ou mês (12 meses e "Tudo") no fuso `APP_TIM
 | 0 | Fundação e interface | ✅ |
 | 1 | Banco de dados e segurança (inclui acesso do administrador) | ✅ |
 | 2 | Painel e análises | ✅ |
-| 3 | Gestão de influenciadores e importação CSV | Próxima |
-| 4 | Descoberta por hashtag no Instagram (Meta Graph API) | |
+| 3 | Gestão de influenciadores e importação CSV/Excel | ✅ |
+| 4 | Descoberta por hashtag no Instagram (Meta Graph API) | Próxima |
 | 5 | Análise e score com IA (Claude) | |
 | 6 | Gerador de mensagens com IA | |
 | 7 | CRM de prospecção e campanhas | |

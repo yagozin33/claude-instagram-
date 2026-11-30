@@ -24,7 +24,7 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Painel", icon: LayoutDashboard },
   { href: "/descoberta", label: "Descoberta", icon: Hash, comingInPhase: 4 },
-  { href: "/influenciadores", label: "Influenciadores", icon: Users, comingInPhase: 3 },
+  { href: "/influenciadores", label: "Influenciadores", icon: Users },
   { href: "/mensagens", label: "Mensagens", icon: MessageSquareText, comingInPhase: 6 },
   { href: "/campanhas", label: "Campanhas", icon: Megaphone, comingInPhase: 7 },
   { href: "/relatorios", label: "Relatórios", icon: BarChart3, comingInPhase: 8 },
