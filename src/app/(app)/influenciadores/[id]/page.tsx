@@ -43,7 +43,7 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
   if (!detail) notFound();
   const { influencer: i, analyses, history, notes, contacts, snapshots, posts, campaigns, messages } = detail;
 
-  const providers = getProfileProviders();
+  const providers = await getProfileProviders(getDb());
   const avail = await Promise.all(providers.map((p) => p.availability()));
   const providerAvailable = avail.some((a) => a.available);
   const unavailableReason = avail.map((a) => (!a.available ? a.reason : null)).filter(Boolean)[0] ?? undefined;

@@ -18,7 +18,7 @@ import { extractHashtags, parseUsername } from "@/lib/domain/instagram";
 import { INFLUENCER_STATUSES, NICHES, type InfluencerStatus } from "@/lib/domain/labels";
 import { computeProfileMetrics } from "@/lib/domain/metrics";
 import { childLogger } from "@/lib/logger";
-import type { ProfileDataProvider } from "@/server/providers/types";
+import type { ProfileDataProvider, ProviderProfile } from "@/server/providers/types";
 import { buildInfluencerOrder, buildInfluencerWhere, type InfluencerFilters } from "./filters";
 import { upsertInfluencer, type InfluencerRow } from "./repository";
 
@@ -206,55 +206,70 @@ export async function analyzeProfile(
       return { status: "failed", code: "not_registered", message: "Perfil não cadastrado.", influencer: null };
     }
 
-    const p = res.profile;
-    const metrics = computeProfileMetrics(p.posts, p.followersCount);
-    const { influencer, created } = await upsertInfluencer(db, {
-      username: p.username,
-      igUserId: p.igUserId,
-      fullName: p.fullName,
-      biography: p.biography,
-      website: p.website,
-      profilePictureUrl: p.profilePictureUrl,
-      accountType: p.accountType === "unknown" ? undefined : p.accountType,
-      followersCount: p.followersCount,
-      followsCount: p.followsCount,
-      mediaCount: p.mediaCount,
-      metrics,
-      source: provider.id,
-      createdBy: opts.actorId ?? null,
-    });
-
-    let postsSaved = 0;
-    for (const post of p.posts) {
-      await db
-        .insert(influencerPosts)
-        .values({
-          influencerId: influencer.id,
-          igMediaId: post.igMediaId,
-          permalink: post.permalink,
-          caption: post.caption,
-          mediaType: post.mediaType,
-          mediaUrl: post.mediaUrl,
-          likeCount: post.likeCount,
-          commentsCount: post.commentsCount,
-          postedAt: post.postedAt ? new Date(post.postedAt) : null,
-          hashtags: extractHashtags(post.caption),
-        })
-        .onConflictDoUpdate({
-          target: influencerPosts.igMediaId,
-          set: { likeCount: post.likeCount, commentsCount: post.commentsCount, caption: post.caption, mediaUrl: post.mediaUrl, fetchedAt: new Date() },
-        });
-      postsSaved++;
-    }
-
-    let row = influencer;
-    if (row.status === "new_profile") {
-      await db.insert(statusHistory).values({ influencerId: row.id, fromStatus: "new_profile", toStatus: "pending_analysis", reason: "Dados públicos obtidos", changedBy: opts.actorId ?? null });
-      [row] = await db.update(influencers).set({ status: "pending_analysis" }).where(eq(influencers.id, row.id)).returning();
-    }
+    const saved = await saveProviderProfile(db, res.profile, { source: provider.id, actorId: opts.actorId ?? null });
+    const { influencer: row, created, postsSaved } = saved;
     return { status: created ? "created" : "updated", influencer: row, provider: provider.name, postsSaved };
   }
   return { status: "unavailable", reasons, influencer: existing ?? null };
+}
+
+/**
+ * Grava um perfil retornado por um provedor oficial: dados do perfil, métricas
+ * calculadas a partir dos posts, amostra de posts e status "Análise pendente".
+ * Usado por "Analisar perfil" e pela descoberta por hashtag.
+ */
+export async function saveProviderProfile(
+  db: Database,
+  p: ProviderProfile,
+  opts: { source: InfluencerRow["source"]; metricsSource?: InfluencerRow["source"]; actorId?: string | null },
+) {
+  const metrics = computeProfileMetrics(p.posts, p.followersCount);
+  const { influencer, created } = await upsertInfluencer(db, {
+    username: p.username,
+    igUserId: p.igUserId,
+    fullName: p.fullName,
+    biography: p.biography,
+    website: p.website,
+    profilePictureUrl: p.profilePictureUrl,
+    accountType: p.accountType === "unknown" ? undefined : p.accountType,
+    followersCount: p.followersCount,
+    followsCount: p.followsCount,
+    mediaCount: p.mediaCount,
+    metrics,
+    source: opts.source,
+    metricsSource: opts.metricsSource,
+    createdBy: opts.actorId ?? null,
+  });
+
+  let postsSaved = 0;
+  for (const post of p.posts) {
+    await db
+      .insert(influencerPosts)
+      .values({
+        influencerId: influencer.id,
+        igMediaId: post.igMediaId,
+        permalink: post.permalink,
+        caption: post.caption,
+        mediaType: post.mediaType,
+        mediaUrl: post.mediaUrl,
+        likeCount: post.likeCount,
+        commentsCount: post.commentsCount,
+        postedAt: post.postedAt ? new Date(post.postedAt) : null,
+        hashtags: extractHashtags(post.caption),
+      })
+      .onConflictDoUpdate({
+        target: influencerPosts.igMediaId,
+        set: { likeCount: post.likeCount, commentsCount: post.commentsCount, caption: post.caption, mediaUrl: post.mediaUrl, fetchedAt: new Date() },
+      });
+    postsSaved++;
+  }
+
+  let row = influencer;
+  if (row.status === "new_profile") {
+    await db.insert(statusHistory).values({ influencerId: row.id, fromStatus: "new_profile", toStatus: "pending_analysis", reason: "Dados públicos obtidos", changedBy: opts.actorId ?? null });
+    [row] = await db.update(influencers).set({ status: "pending_analysis" }).where(eq(influencers.id, row.id)).returning();
+  }
+  return { influencer: row, created, postsSaved };
 }
 
 // ─── Notas ─────────────────────────────────────────────────────────────────

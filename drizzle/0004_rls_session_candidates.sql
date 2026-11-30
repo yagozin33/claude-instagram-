@@ -1,0 +1,1 @@
+ALTER TABLE "session_candidates" ENABLE ROW LEVEL SECURITY;

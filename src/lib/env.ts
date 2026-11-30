@@ -37,10 +37,18 @@ const schema = z.object({
   META_APP_ID: optionalString,
   META_APP_SECRET: optionalString,
   META_GRAPH_API_VERSION: z.string().default("v23.0"),
+  /** SOMENTE TESTES: aponta a Graph API para um servidor local de simulação. Nunca defina em produção. */
+  META_GRAPH_BASE_URL: optionalString,
   /** Token de longa duração (System User) com instagram_basic + pages_read_engagement. */
   META_ACCESS_TOKEN: optionalString,
   /** ID da conta Instagram Business que executa as consultas. */
   META_IG_USER_ID: optionalString,
+
+  // Worker de descoberta
+  /** "inline" roda o worker dentro do servidor Next.js (bom para um único servidor/local). */
+  DISCOVERY_WORKER: z.enum(["off", "inline"]).default("off"),
+  /** Intervalo mínimo entre chamadas à Meta (ms). */
+  DISCOVERY_MIN_INTERVAL_MS: z.coerce.number().int().min(0).default(1500),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -55,6 +63,8 @@ export function env(): Env {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`).join("\n");
     throw new Error(`Variáveis de ambiente inválidas:\n${issues}`);
   }
+  if (parsed.data.NODE_ENV === "production" && parsed.data.META_GRAPH_BASE_URL && !process.env.ALLOW_TEST_GRAPH_URL)
+    throw new Error("META_GRAPH_BASE_URL é só para testes e não pode ser usado em produção.");
   cached = parsed.data;
   return cached;
 }

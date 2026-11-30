@@ -22,6 +22,20 @@
       "when": 1796061864184,
       "tag": "0002_influencer_management",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796070707009,
+      "tag": "0003_discovery_engine",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796070713185,
+      "tag": "0004_rls_session_candidates",
+      "breakpoints": true
     }
   ]
 }

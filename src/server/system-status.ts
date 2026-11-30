@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Database } from "@/db";
-import { integrations } from "@/db/schema";
 import { accessMode } from "@/lib/auth/session";
+import { getMetaStatus } from "@/server/meta/connection";
 import { configuredSecrets, env } from "@/lib/env";
 import { childLogger } from "@/lib/logger";
 
@@ -46,31 +46,32 @@ export async function getDataCounts(db: Database) {
  * Estado HONESTO de cada integração. "Conectada" só aparece após verificação
  * real contra a API externa — ter a chave configurada não basta.
  */
+function metaStatusView(ms: Awaited<ReturnType<typeof getMetaStatus>>): IntegrationStatusView {
+  const base = { key: "meta", name: "Meta · Instagram Graph API", purpose: "Busca por hashtag e dados públicos de contas Business/Creator" };
+  switch (ms.state) {
+    case "connected":
+      return { ...base, label: `Conectada${ms.username ? ` · ${ms.username}` : ""}`, tone: "success", detail: ms.source === "env" ? "Token de System User." : "Login com Facebook." };
+    case "choose_account":
+      return { ...base, label: "Escolha a conta", tone: "warning", detail: "Login feito; falta escolher a conta Instagram." };
+    case "expired":
+    case "error":
+      return { ...base, label: ms.state === "expired" ? "Acesso expirado" : "Erro", tone: "danger", detail: ms.message };
+    case "not_connected":
+      return {
+        ...base,
+        label: ms.canConnect ? "Pronta para conectar" : "Não configurada",
+        tone: ms.canConnect ? "info" : "neutral",
+        detail: "Requer conta Instagram Business ligada a uma Página e o recurso Instagram Public Content Access aprovado (App Review) para buscar hashtags.",
+      };
+  }
+}
+
 export async function getIntegrationStatuses(db: Database): Promise<IntegrationStatusView[]> {
   const secrets = configuredSecrets();
   const e = env();
   const access = accessMode(e);
-  const rows = await db.select().from(integrations);
-  const meta = rows.find((r) => r.provider === "meta_graph");
 
-  const metaView: IntegrationStatusView = meta
-    ? {
-        key: "meta",
-        name: "Meta · Instagram Graph API",
-        purpose: "Busca por hashtag e dados públicos de contas Business/Creator",
-        label:
-          meta.status === "connected" ? "Conectada" : meta.status === "pending_approval" ? "Aguardando App Review" : meta.status === "error" ? "Erro" : "Não configurada",
-        tone: meta.status === "connected" ? "success" : meta.status === "error" ? "danger" : "warning",
-        detail: meta.lastError ?? (meta.displayName ? `Conta: ${meta.displayName}` : "Conexão registrada"),
-      }
-    : {
-        key: "meta",
-        name: "Meta · Instagram Graph API",
-        purpose: "Busca por hashtag e dados públicos de contas Business/Creator",
-        label: e.META_ACCESS_TOKEN && e.META_IG_USER_ID ? "Token configurado · não verificado" : secrets.meta ? "App configurado · conta não conectada" : "Não configurada",
-        tone: secrets.meta ? "warning" : "neutral",
-        detail: "Requer conta Instagram Business vinculada a uma Página e aprovação do recurso Instagram Public Content Access (App Review). Conexão na Fase 4.",
-      };
+  const metaView = metaStatusView(await getMetaStatus(db));
 
   return [
     {
@@ -117,8 +118,8 @@ export const ROADMAP = [
   { phase: 1, title: "Banco de dados e segurança", description: "Schema, migrations, RLS, deduplicação, acesso do administrador", status: "done" },
   { phase: 2, title: "Painel e análises", description: "KPIs, funil, atividade, desempenho por estilo de mensagem", status: "done" },
   { phase: 3, title: "Influenciadores e importação CSV", description: "Tabela, cadastro manual, CSV, filtros, ações em massa, exportação", status: "done" },
-  { phase: 4, title: "Descoberta por hashtag", description: "Meta Graph API, sessões com fila, cota, pausar/retomar", status: "next" },
-  { phase: 5, title: "Análise e score com IA", description: "Score 0–100, categoria, justificativa, ranking de prioridade", status: "pending" },
+  { phase: 4, title: "Descoberta por hashtag", description: "Meta Graph API, sessões com fila, cota, pausar/retomar", status: "done" },
+  { phase: 5, title: "Análise e score com IA", description: "Score 0–100, categoria, justificativa, ranking de prioridade", status: "next" },
   { phase: 6, title: "Mensagens com IA", description: "3 estilos, PT/ES/EN, rodízio, aprovação, copiar", status: "pending" },
   { phase: 7, title: "CRM e campanhas", description: "Perfil individual, status, histórico, notas, campanhas", status: "pending" },
   { phase: 8, title: "Relatórios avançados", description: "Relatórios por campanha, aprendizado por estilo, exportações", status: "pending" },

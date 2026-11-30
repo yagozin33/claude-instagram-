@@ -36,6 +36,7 @@ npm run demo:seed             # opcional: dados de DEMONSTRAÇÃO para visualiza
 | `npm run db:generate` | Gera uma migration a partir de mudanças no schema |
 | `npm run db:migrate` | Aplica as migrations pendentes |
 | `npm run db:studio` | Interface visual do banco |
+| `npm run worker` | Worker de descoberta por hashtag (processo contínuo) |
 | `npm run demo:seed` / `demo:clear` | Cria/remove dados de demonstração (sempre marcados como demo) |
 
 ## Estrutura
@@ -85,7 +86,8 @@ Outras medidas:
 2. Rode `npm run db:migrate` apontando para o banco de produção.
 3. Vercel: configure **`ADMIN_PASSWORD`**, **`SESSION_SECRET`**, `DATABASE_URL`, `APP_TIMEZONE`
    e as chaves de IA/Meta quando chegar a hora.
-4. Railway (worker de descoberta) entra na Fase 4.
+4. Railway: crie um serviço com o comando `npm run worker` e as mesmas variáveis. Ou rode tudo num único servidor com `DISCOVERY_WORKER=inline`.
+5. Configure a Meta seguindo [docs/META_SETUP.md](docs/META_SETUP.md).
 
 ## Deduplicação de perfis
 
@@ -123,6 +125,24 @@ outra conta. Usa lock por perfil para workers concorrentes. Tudo isso é coberto
 - Gênero e localização não existem na API do Instagram. Aqui eles vêm apenas de informação manual ou de planilha.
 - "Rejeitar" tira o perfil da lista e do painel sem apagá-lo. "Excluir" é permanente e pede confirmação.
 
+## Descoberta por hashtag (Fase 4)
+
+Guia completo de configuração da Meta: **[docs/META_SETUP.md](docs/META_SETUP.md)**. O mesmo guia aparece no app em Configurações.
+
+**Como funciona (somente API oficial):**
+1. **Conectar Instagram** (Configurações): login com Facebook (OAuth). O token de longa duração fica **criptografado** (AES-256-GCM) e cada conexão é verificada de verdade. Alternativa: token de System User por variável de ambiente.
+2. **Nova busca**: hashtags ilimitadas (digitar, colar uma lista), filtros de seguidores e engajamento (aplicados com dados reais), nichos e países (guardados para a análise com IA da Fase 5), posts em destaque e/ou recentes, limite de posts por hashtag. As configurações podem ser salvas.
+3. **Worker** (segundo plano): `ig_hashtag_search` → `top_media`/`recent_media` → extrai **@menções** das legendas, porque a API não informa o autor do post → confirma cada candidato via **Business Discovery** → salva só perfis Business/Creator dentro dos filtros. Perfis que já estão na base são vinculados sem gastar chamada.
+4. **Sessões**: histórico com progresso por hashtag, candidatos e resultados. Dá para pausar, retomar e cancelar a qualquer momento. O progresso (cursores e fila) fica no banco, então reiniciar o worker é seguro.
+
+**Limites respeitados automaticamente:**
+- **30 hashtags únicas / 7 dias por conta.** A cota é exibida na tela. Hashtags acima do limite aguardam e a sessão retoma sozinha quando a vaga abre. Repetir uma hashtag da janela não gasta vaga.
+- **Limite de requisições.** O worker lê `X-App-Usage`/`X-Business-Use-Case-Usage` e pausa 15 min quando o uso passa de 80%. Se receber bloqueio (códigos 4/17/32/613), espera 1h e retoma.
+- **Token expirado ou sem permissão** (App Review pendente): a sessão para com uma mensagem clara e é retomada depois da correção, sem perder nada.
+- Intervalo mínimo entre chamadas: `DISCOVERY_MIN_INTERVAL_MS` (padrão 1,5 s).
+
+**Testes:** o motor é testado contra uma Meta simulada (fluxo completo, pausa/retomada, cota, limites, erros). Em testes de navegador, `META_GRAPH_BASE_URL` aponta para um servidor local de simulação. Essa variável **é bloqueada em produção**.
+
 ## Métricas do painel (definições)
 
 | Indicador | Definição |
@@ -149,8 +169,8 @@ dia (7 e 30 dias), semana (90 dias) ou mês (12 meses e "Tudo") no fuso `APP_TIM
 | 1 | Banco de dados e segurança (inclui acesso do administrador) | ✅ |
 | 2 | Painel e análises | ✅ |
 | 3 | Gestão de influenciadores e importação CSV/Excel | ✅ |
-| 4 | Descoberta por hashtag no Instagram (Meta Graph API) | Próxima |
-| 5 | Análise e score com IA (Claude) | |
+| 4 | Descoberta por hashtag no Instagram (Meta Graph API) | ✅ |
+| 5 | Análise e score com IA (Claude) | Próxima |
 | 6 | Gerador de mensagens com IA | |
 | 7 | CRM de prospecção e campanhas | |
 | 8 | Análises avançadas e relatórios | |

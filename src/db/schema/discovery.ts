@@ -23,6 +23,14 @@ import {
 } from "./enums";
 import { influencers } from "./influencers";
 
+export type SessionStats = {
+  enriched?: number;
+  filteredOut?: number;
+  notBusiness?: number;
+  failed?: number;
+  apiCalls?: number;
+};
+
 export type SearchFilters = {
   niches?: string[];
   countries?: string[];
@@ -105,6 +113,15 @@ export const searchSessions = pgTable(
     newProfiles: integer("new_profiles").notNull().default(0),
     duplicatesSkipped: integer("duplicates_skipped").notNull().default(0),
     lastError: text("last_error"),
+    /** Limite de posts lidos por hashtag (custo/tempo controlados). */
+    maxPostsPerHashtag: integer("max_posts_per_hashtag").notNull().default(100),
+    /** Contadores detalhados (filtrados, contas pessoais, falhas…). */
+    stats: jsonb("stats").$type<SessionStats>().notNull().default({}),
+    /** Agendamento do worker: próxima execução e "lease" para evitar dois workers na mesma sessão. */
+    nextRunAt: timestamp("next_run_at", { withTimezone: true }),
+    leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    /** Por que a sessão está esperando (cota de hashtags, limite de requisições…). */
+    waitingReason: text("waiting_reason"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     pausedAt: timestamp("paused_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
@@ -125,8 +142,12 @@ export const searchSessionHashtags = pgTable(
       .notNull()
       .references(() => hashtags.id, { onDelete: "restrict" }),
     status: sessionHashtagStatusEnum("status").notNull().default("pending"),
+    /** Etapa atual: posts em destaque (top) → recentes (recent) → concluído. */
+    phase: text("phase").$type<"top" | "recent" | "done">().notNull().default("top"),
     /** Cursor de paginação da Graph API — permite pausar e retomar exatamente de onde parou. */
     cursor: text("cursor"),
+    /** Quando a cota de hashtags liberar esta consulta (se estiver aguardando). */
+    availableAt: timestamp("available_at", { withTimezone: true }),
     postsScanned: integer("posts_scanned").notNull().default(0),
     candidatesFound: integer("candidates_found").notNull().default(0),
     lastError: text("last_error"),
@@ -160,3 +181,34 @@ export const savedSearches = pgTable("saved_searches", {
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   ...timestamps,
 });
+
+/**
+ * Usernames encontrados nas legendas (@menções) aguardando enriquecimento via
+ * Business Discovery. É a fila retomável da etapa 2 da descoberta.
+ */
+export const sessionCandidates = pgTable(
+  "session_candidates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => searchSessions.id, { onDelete: "cascade" }),
+    username: text("username").notNull(),
+    hashtagId: uuid("hashtag_id").references(() => hashtags.id, { onDelete: "set null" }),
+    /** Quantas vezes apareceu nos posts da sessão (sinal de relevância). */
+    mentions: integer("mentions").notNull().default(1),
+    status: text("status")
+      .$type<"pending" | "saved" | "existing" | "filtered" | "not_business" | "failed">()
+      .notNull()
+      .default("pending"),
+    reason: text("reason"),
+    attempts: integer("attempts").notNull().default(0),
+    influencerId: uuid("influencer_id").references(() => influencers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("session_candidates_uq").on(t.sessionId, t.username),
+    index("session_candidates_status_idx").on(t.sessionId, t.status),
+  ],
+);

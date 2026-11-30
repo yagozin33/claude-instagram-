@@ -1,18 +1,15 @@
-import { env } from "@/lib/env";
+import type { Database } from "@/db";
+import { getMetaCredentials } from "@/server/meta/connection";
 import { MetaBusinessDiscoveryProvider } from "./meta-business-discovery";
 import type { ProfileDataProvider } from "./types";
 
 /**
  * Provedores de dados de perfil, em ordem de preferência.
- * Hoje: Meta Business Discovery, com credenciais por variável de ambiente
- * (token de System User). Na Fase 4 as credenciais virão também da conexão OAuth
- * salva em `integrations`. Provedores licenciados entram aqui no futuro.
+ * Meta Business Discovery usa a conta conectada por OAuth (Configurações) ou,
+ * como alternativa, um token de System User nas variáveis de ambiente.
+ * Provedores licenciados (Modash, HypeAuditor, Phyllo…) entram aqui no futuro.
  */
-export function getProfileProviders(): ProfileDataProvider[] {
-  const e = env();
-  const meta =
-    e.META_ACCESS_TOKEN && e.META_IG_USER_ID
-      ? { accessToken: e.META_ACCESS_TOKEN, igUserId: e.META_IG_USER_ID, apiVersion: e.META_GRAPH_API_VERSION }
-      : null;
-  return [new MetaBusinessDiscoveryProvider(meta)];
+export async function getProfileProviders(db: Database, opts: { fetchImpl?: typeof fetch } = {}): Promise<ProfileDataProvider[]> {
+  const creds = await getMetaCredentials(db);
+  return [new MetaBusinessDiscoveryProvider(creds ? { accessToken: creds.accessToken, igUserId: creds.igUserId, apiVersion: creds.apiVersion } : null, opts.fetchImpl)];
 }

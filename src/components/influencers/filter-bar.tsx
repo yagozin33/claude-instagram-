@@ -234,6 +234,7 @@ function buildChips(f: FilterState): Chip[] {
   for (const k of ARRAY_KEYS)
     for (const v of f[k]) chips.push({ key: `${k}:${v}`, label: labelers[k](v), remove: (x) => ({ ...x, [k]: x[k].filter((y) => y !== v) }) });
   if (f.cidade) chips.push({ key: "cidade", label: `Cidade: ${f.cidade}`, remove: (x) => ({ ...x, cidade: undefined }) });
+  if (f.sessao) chips.push({ key: "sessao", label: "Encontrados numa sessão de descoberta", remove: (x) => ({ ...x, sessao: undefined }) });
   if (f.tag) chips.push({ key: "tag", label: `Tag: ${f.tag}`, remove: (x) => ({ ...x, tag: undefined }) });
   if (f.email) chips.push({ key: "email", label: f.email === "sim" ? "Com e-mail" : "Sem e-mail", remove: (x) => ({ ...x, email: undefined }) });
   if (f.demo) chips.push({ key: "demo", label: "Inclui demonstração", remove: (x) => ({ ...x, demo: false }) });

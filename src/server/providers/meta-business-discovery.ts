@@ -1,4 +1,5 @@
 import { childLogger } from "@/lib/logger";
+import { graphBaseUrl } from "@/server/meta/graph";
 import type { ProfileDataProvider, ProfileLookupResult, ProviderAvailability, ProviderProfile } from "./types";
 
 const log = childLogger("provider.meta-business-discovery");
@@ -55,7 +56,7 @@ export class MetaBusinessDiscoveryProvider implements ProfileDataProvider {
     if (!this.credentials)
       return {
         available: false,
-        reason: "Integração com a Meta não configurada. Conecte uma conta Instagram Business (Fase 4) para buscar dados públicos.",
+        reason: "Integração com a Meta não conectada. Conecte uma conta Instagram Business em Configurações para buscar dados públicos.",
       };
     return { available: true };
   }
@@ -66,7 +67,7 @@ export class MetaBusinessDiscoveryProvider implements ProfileDataProvider {
     const fields =
       `business_discovery.username(${username}){id,ig_id,username,name,biography,website,profile_picture_url,` +
       `followers_count,follows_count,media_count,media.limit(${MEDIA_LIMIT}){id,caption,like_count,comments_count,timestamp,media_type,media_url,thumbnail_url,permalink}}`;
-    const url = new URL(`https://graph.facebook.com/${apiVersion}/${igUserId}`);
+    const url = new URL(`${graphBaseUrl()}/${apiVersion}/${igUserId}`);
     url.searchParams.set("fields", fields);
 
     let res: Response;
