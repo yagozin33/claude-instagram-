@@ -77,6 +77,9 @@ export const influencers = pgTable(
     priorityScore: numeric("priority_score", { precision: 6, scale: 2, mode: "number" }),
     lastAnalysisId: uuid("last_analysis_id"),
     lastAnalyzedAt: timestamp("last_analyzed_at", { withTimezone: true }),
+    /** Fila de análise com IA: preenchido = aguardando o worker. */
+    analysisRequestedAt: timestamp("analysis_requested_at", { withTimezone: true }),
+    analysisError: text("analysis_error"),
 
     source: dataSourceEnum("source").notNull(),
     isDemo: boolean("is_demo").notNull().default(false),
@@ -102,6 +105,7 @@ export const influencers = pgTable(
     index("influencers_score_idx").on(t.potentialScore),
     index("influencers_priority_idx").on(t.priorityScore),
     index("influencers_discovered_idx").on(t.discoveredAt),
+    index("influencers_analysis_queue_idx").on(t.analysisRequestedAt),
     index("influencers_username_trgm").using("gin", sql`${t.username} gin_trgm_ops`),
     index("influencers_full_name_trgm").using("gin", sql`${t.fullName} gin_trgm_ops`),
   ],
@@ -170,7 +174,18 @@ export const aiAnalyses = pgTable(
     strengths: text("strengths").array().notNull().default(sql`ARRAY[]::text[]`),
     concerns: text("concerns").array().notNull().default(sql`ARRAY[]::text[]`),
     contentHighlights: text("content_highlights").array().notNull().default(sql`ARRAY[]::text[]`),
+    primaryNiche: nicheEnum("primary_niche"),
     detectedNiches: nicheEnum("detected_niches").array().notNull().default(sql`ARRAY[]::niche[]`),
+    audienceAssessment: text("audience_assessment"),
+    commercialAssessment: text("commercial_assessment"),
+    /** Como o score de métricas foi calculado (transparência). */
+    metricsBreakdown: jsonb("metrics_breakdown").$type<Record<string, unknown>>(),
+    /** Hash dos dados de entrada: mesma entrada → reutiliza a análise (economia). */
+    inputHash: text("input_hash"),
+    effort: text("effort"),
+    cacheReadTokens: integer("cache_read_tokens"),
+    cacheWriteTokens: integer("cache_write_tokens"),
+    costUsd: numeric("cost_usd", { precision: 10, scale: 6, mode: "number" }),
     detectedLanguage: messageLanguageEnum("detected_language"),
     inferredCountry: text("inferred_country"),
     inferredCity: text("inferred_city"),
@@ -241,4 +256,26 @@ export const contactEvents = pgTable(
     index("contact_events_campaign_idx").on(t.campaignId),
     index("contact_events_message_idx").on(t.messageId),
   ],
+);
+
+/** Registro de TODA chamada à IA (sucesso, erro ou recusa) — controle de custos. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    purpose: text("purpose").$type<"analysis" | "messages">().notNull(),
+    influencerId: uuid("influencer_id").references(() => influencers.id, { onDelete: "set null" }),
+    analysisId: uuid("analysis_id").references(() => aiAnalyses.id, { onDelete: "set null" }),
+    model: text("model").notNull(),
+    status: text("status").$type<"ok" | "error" | "refusal">().notNull(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+    cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+    costUsd: numeric("cost_usd", { precision: 10, scale: 6, mode: "number" }).notNull().default(0),
+    durationMs: integer("duration_ms"),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("ai_usage_created_idx").on(t.createdAt), index("ai_usage_influencer_idx").on(t.influencerId)],
 );

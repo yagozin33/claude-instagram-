@@ -5,6 +5,7 @@ import { extractMentions } from "@/lib/domain/instagram";
 import { computeProfileMetrics } from "@/lib/domain/metrics";
 import { childLogger } from "@/lib/logger";
 import { saveProviderProfile } from "@/server/influencers/service";
+import { aiConfigured } from "@/server/ai/service";
 import { GraphError } from "@/server/meta/graph";
 import type { ProfileDataProvider, ProviderProfile } from "@/server/providers/types";
 import type { HashtagMediaSource } from "./hashtag-source";
@@ -262,6 +263,8 @@ async function processCandidates(db: Database, session: Session, deps: EngineDep
     await link(saved.influencer.id, saved.created, c.hashtagId);
     await done(c.id, { status: saved.created ? "saved" : "existing", influencerId: saved.influencer.id });
     if (saved.created) {
+      // Perfil novo entra na fila de análise com IA automaticamente (se a IA estiver configurada).
+      if (aiConfigured()) await db.update(influencers).set({ analysisRequestedAt: now }).where(eq(influencers.id, saved.influencer.id));
       await db.update(searchSessions).set({ newProfiles: sql`${searchSessions.newProfiles} + 1` }).where(eq(searchSessions.id, session.id));
       await bumpStats(db, session.id, "enriched");
     } else await db.update(searchSessions).set({ duplicatesSkipped: sql`${searchSessions.duplicatesSkipped} + 1` }).where(eq(searchSessions.id, session.id));

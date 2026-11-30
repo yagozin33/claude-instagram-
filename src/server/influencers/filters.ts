@@ -132,7 +132,7 @@ export function buildInfluencerOrder(f: InfluencerFilters): SQL[] {
     case "username":
       return [dir(influencers.username)];
     default:
-      // Prioridade (ranking inteligente — Fase 5). Até lá: score, depois mais recentes.
+      // Prioridade (ranking inteligente calculado na análise com IA), depois score e mais recentes.
       return [nullsLast(influencers.priorityScore), sql`${influencers.potentialScore} DESC NULLS LAST`, desc(influencers.discoveredAt)];
   }
 }

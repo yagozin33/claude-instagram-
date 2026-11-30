@@ -91,7 +91,7 @@ export function AnalyzeDialog({ initialUsername, trigger }: { initialUsername?: 
           <div className="mt-4 space-y-4">
             {(result.status === "created" || result.status === "updated") && (
               <Notice tone="success" icon={<CheckCircle2 className="size-4" />} title={result.status === "created" ? "Perfil adicionado com dados públicos" : "Dados públicos atualizados"}>
-                Fonte: {result.provider} · {result.postsSaved} post(s) recentes salvos. A análise com IA (score e justificativa) chega na Fase 5.
+                Fonte: {result.provider} · {result.postsSaved} post(s) recentes salvos. Abra o perfil para rodar a análise com IA (score e justificativa).
               </Notice>
             )}
             {result.status === "unavailable" && (

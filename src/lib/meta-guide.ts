@@ -64,6 +64,6 @@ export const META_LIMITS: string[] = [
   "Os posts retornados pela busca por hashtag NÃO informam o autor. Os candidatos vêm das @menções nas legendas — por isso o rendimento por hashtag varia.",
   "“Posts recentes” cobre apenas as últimas 24 horas; “Em destaque” traz os posts mais populares.",
   "Business Discovery (dados do perfil) só funciona para contas Business/Creator. Contas pessoais ou privadas aparecem como “sem dados públicos” e não são salvas.",
-  "Localização e gênero não existem na API. Os filtros de nicho e país desta busca serão aplicados pela análise com IA (Fase 5).",
+  "Localização e gênero não existem na API. Os filtros de nicho e país da busca passam a valer depois da análise com IA.",
   "Mensagens diretas automáticas (DM fria) não são permitidas pela Meta — o envio é sempre manual.",
 ];

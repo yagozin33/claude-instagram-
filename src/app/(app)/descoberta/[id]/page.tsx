@@ -131,7 +131,13 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                   {f.niches?.length ? `Nichos: ${f.niches.map((n) => NICHE_LABELS[n as Niche]).join(", ")}. ` : ""}
                   {f.countries?.length ? `Países: ${f.countries.map(countryName).join(", ")}.` : ""}
                 </p>
-                <p className="mt-1">Serão aplicados pela análise com IA (Fase 5) — a API não informa nicho nem localização.</p>
+                <p className="mt-1">A API não informa nicho nem localização: estes filtros valem depois da análise com IA.</p>
+                <Link
+                  className="mt-2 inline-block font-medium text-primary hover:underline"
+                  href={`/influenciadores?sessao=${s.id}${(f.niches ?? []).map((n) => `&nicho=${n}`).join("")}${(f.countries ?? []).map((c) => `&pais=${c}`).join("")}&ordem=priority`}
+                >
+                  Ver os perfis desta busca que atendem nicho/país →
+                </Link>
               </div>
             ) : null}
           </CardContent>

@@ -36,6 +36,20 @@
       "when": 1796070713185,
       "tag": "0004_rls_session_candidates",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796079289797,
+      "tag": "0005_ai_analysis",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796079290571,
+      "tag": "0006_rls_ai_usage",
+      "breakpoints": true
     }
   ]
 }

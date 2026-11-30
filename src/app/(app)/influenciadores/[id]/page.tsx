@@ -8,15 +8,19 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDb } from "@/db";
 import { directMessageUrl, profileUrl } from "@/lib/domain/instagram";
-import { CATEGORY_LABELS, LANGUAGE_LABELS, MESSAGE_STYLE_LABELS, NICHE_LABELS, SOURCE_LABELS, STATUS_LABELS } from "@/lib/domain/labels";
+import { LANGUAGE_LABELS, MESSAGE_STYLE_LABELS, NICHE_LABELS, SOURCE_LABELS, STATUS_LABELS } from "@/lib/domain/labels";
 import { formatDate, formatDateTime, formatNumber, formatPercent } from "@/lib/utils";
 import { getInfluencerDetail } from "@/server/influencers/service";
 import { getProfileProviders } from "@/server/providers/registry";
 import { AttributesForm } from "./attributes-form";
+import { AnalysisCard } from "@/components/ai/analysis-card";
+import { aiConfigured } from "@/server/ai/service";
 import { NotesPanel } from "./notes-panel";
 import { ArchiveDeleteActions, RefreshDataButton, StatusSelect } from "./profile-actions";
 
 export const dynamic = "force-dynamic";
+// A análise com IA roda nesta página (Server Action) e pode levar até ~1 min.
+export const maxDuration = 120;
 
 const ATTR_SOURCE = { manual: "informado manualmente", ai_inferred: "inferido pela IA", provider: "provedor de dados" } as const;
 const CONTACT_LABELS: Record<string, string> = {
@@ -47,7 +51,7 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
   const avail = await Promise.all(providers.map((p) => p.availability()));
   const providerAvailable = avail.some((a) => a.available);
   const unavailableReason = avail.map((a) => (!a.available ? a.reason : null)).filter(Boolean)[0] ?? undefined;
-  const latest = analyses[0];
+  const aiReady = aiConfigured();
 
   return (
     <div className="space-y-6">
@@ -147,42 +151,13 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Análise com IA</CardTitle>
-              <CardDescription>Score de 0 a 100, categoria de potencial e justificativa.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {analyses.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Ainda não analisado. A análise com IA (Claude) chega na Fase 5.</p>
-              ) : (
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-3xl font-semibold tabular-nums">{latest.score}</span>
-                      <Badge tone={latest.category === "high" ? "success" : latest.category === "medium" ? "warning" : "neutral"}>{CATEGORY_LABELS[latest.category]}</Badge>
-                    </div>
-                    <p className="text-sm">{latest.explanation}</p>
-                  </div>
-                  {analyses.length > 1 && (
-                    <div>
-                      <p className="mb-2 text-xs font-medium text-muted-foreground">Histórico de análises</p>
-                      <ul className="divide-y divide-border text-sm">
-                        {analyses.map((a) => (
-                          <li key={a.id} className="flex justify-between py-1.5">
-                            <span>
-                              {a.score} · {CATEGORY_LABELS[a.category]}
-                            </span>
-                            <span className="text-xs text-muted-foreground">{formatDateTime(a.createdAt)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <AnalysisCard
+            influencerId={i.id}
+            analyses={analyses}
+            queuedAt={i.analysisRequestedAt}
+            error={i.analysisError}
+            disabledReason={aiReady ? undefined : "Configure ANTHROPIC_API_KEY no servidor para ativar a análise com IA."}
+          />
 
           <Card>
             <CardHeader>
