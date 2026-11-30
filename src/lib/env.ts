@@ -32,6 +32,12 @@ const schema = z.object({
 
   // IA — Anthropic Claude
   ANTHROPIC_API_KEY: optionalString,
+  /** Modelo da análise. Padrão: Claude Opus 5.5. Para reduzir custo: claude-sonnet-5-5 ou claude-haiku-5-5. */
+  AI_MODEL: z.string().default("claude-opus-5-5"),
+  /** Profundidade de raciocínio (custo × qualidade): low | medium | high. */
+  AI_EFFORT: z.enum(["low", "medium", "high"]).default("medium"),
+  /** Teto de gasto mensal estimado com IA (USD). Ao atingir, novas análises param. */
+  AI_MONTHLY_BUDGET_USD: z.coerce.number().positive().optional(),
 
   // Meta / Instagram Graph API
   META_APP_ID: optionalString,

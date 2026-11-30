@@ -193,7 +193,7 @@ export function NewSearchForm({
         </Field>
       </div>
       <p className="-mt-2 rounded-lg bg-surface-muted px-3 py-2 text-xs text-muted-foreground">
-        Seguidores e engajamento são filtrados já na descoberta, com dados oficiais. A API do Instagram não informa nicho nem localização: esses filtros ficam salvos na sessão e são aplicados pela análise com IA (Fase 5).
+        Seguidores e engajamento são filtrados já na descoberta, com dados oficiais. A API do Instagram não informa nicho nem localização: esses filtros ficam salvos na sessão e passam a valer depois da análise com IA (os perfis novos entram na fila de análise automaticamente).
       </p>
 
       <fieldset className="flex flex-wrap gap-x-6 gap-y-2 text-sm">

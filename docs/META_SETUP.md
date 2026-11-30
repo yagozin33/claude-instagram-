@@ -54,5 +54,5 @@ Depois, vá em **Configurações → Instagram (Meta) → Conectar Instagram**.
 - `recent_media` cobre só as **últimas 24h**. `top_media` traz os posts mais populares.
 - **Business Discovery** só funciona para contas Business/Creator. Contas pessoais aparecem como "sem dados públicos" e não são salvas.
 - **Limite de requisições:** o sistema lê os cabeçalhos de uso da Meta e desacelera a partir de 80%. Se receber bloqueio, espera 1h e retoma.
-- **Localização e gênero** não existem na API. Os filtros de nicho e país são aplicados pela análise com IA (Fase 5).
+- **Localização e gênero** não existem na API. Os filtros de nicho e país valem depois da análise com IA.
 - **DM fria automática não é permitida:** o envio é sempre manual.

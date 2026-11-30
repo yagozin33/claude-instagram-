@@ -143,6 +143,43 @@ Guia completo de configuração da Meta: **[docs/META_SETUP.md](docs/META_SETUP.
 
 **Testes:** o motor é testado contra uma Meta simulada (fluxo completo, pausa/retomada, cota, limites, erros). Em testes de navegador, `META_GRAPH_BASE_URL` aponta para um servidor local de simulação. Essa variável **é bloqueada em produção**.
 
+## Análise e score com IA (Fase 5)
+
+Cada influenciador recebe um **score de 0 a 100**, uma **categoria** (alto ≥ 70, médio 40–69, baixo < 40), uma **justificativa** e uma **prioridade** para prospecção.
+
+| Parte | Como é calculada |
+|---|---|
+| **Métricas (40%)** | Determinístico, **só com dados reais**: seguidores na faixa ideal da agência, engajamento comparado à referência da faixa (nano 4%, micro 2,5%, médio 1,5%, macro 1,2%, mega 1%) e atividade (posts por semana e último post). Sem dado, o componente é ignorado. Sem nenhum dado, o score de métricas é nulo. |
+| **IA (60%)** | Claude avalia aderência aos nichos prioritários (35%), potencial comercial (30%), qualidade do conteúdo (20%) e segurança de marca (15%), com base em bio, legendas e métricas. A saída é **validada por esquema** (JSON). |
+| **Regras da agência** | Perfis **exclusivamente** de nichos despriorizados (ex.: só fitness) recebem −40% e ficam limitados a baixo potencial. Fitness misturado com lifestyle não é penalizado. Risco de marca limita o perfil a baixo potencial. Todo ajuste aparece na justificativa. |
+| **Prioridade** | 85% do score + bônus por post recente, e-mail público e engajamento acima da referência. É a ordem padrão da tabela. |
+
+Também ficam registrados: nichos detectados, avaliação de audiência e de potencial comercial, pontos fortes e de atenção, e **destaques de conteúdo** (que serão usados para personalizar as mensagens na Fase 6).
+
+O idioma e a localização inferidos só preenchem campos **não informados manualmente**. A localização exige **evidência explícita** (o trecho fica salvo). **Gênero nunca é inferido.**
+
+**Como usar:**
+- Perfil → **Analisar com IA** ou **Reanalisar**, de forma imediata.
+- Lista → **Analisar pendentes** ou a ação em massa **Analisar com IA**: os perfis vão para a fila e o worker processa.
+- Perfis novos da **descoberta por hashtag** entram na fila automaticamente.
+- Atalhos **Melhores candidatos** e **Sem análise**. Na sessão de descoberta, há um link para os perfis que atendem aos nichos e países da busca.
+
+**Controle de custos:**
+- Perfil sem bio, posts e métricas → **nenhuma chamada**.
+- Entrada idêntica à da última análise (dados + regras da agência + modelo + prompt) → **resultado reaproveitado** sem custo. "Reanalisar" força uma nova chamada.
+- O prompt de regras fica em **cache** na Anthropic. Só 12 legendas (até 400 caracteres cada) são enviadas por perfil.
+- **Toda chamada** (inclusive erros e recusas) é registrada em `ai_usage` com tokens e custo estimado. O consumo do mês aparece em Configurações.
+- `AI_MONTHLY_BUDGET_USD` define um teto mensal: ao atingir, as análises param.
+- `AI_MODEL` / `AI_EFFORT` trocam o modelo e a profundidade. O padrão é Claude Opus 5.5 com esforço `medium`.
+
+**Robustez:**
+- Recusa por política → **fallback** automático no servidor da Anthropic (`fallbacks: "default"`).
+- Limite de requisições ou indisponibilidade → volta para a fila em 5 min.
+- Chave inválida → erro claro.
+- Bios e legendas são tratadas como **dados não confiáveis**: o prompt manda ignorar instruções escondidas nelas.
+
+**Testes:** o cálculo e o serviço são testados com um analisador simulado. A integração com o SDK é testada interceptando o HTTP, o que confere modelo, esforço, esquema, fallback, cache e que a chave só vai no cabeçalho. No navegador, o teste usa `ANTHROPIC_BASE_URL` apontando para um servidor local de simulação. **Ainda não foi testado contra a API real.**
+
 ## Métricas do painel (definições)
 
 | Indicador | Definição |
@@ -170,8 +207,8 @@ dia (7 e 30 dias), semana (90 dias) ou mês (12 meses e "Tudo") no fuso `APP_TIM
 | 2 | Painel e análises | ✅ |
 | 3 | Gestão de influenciadores e importação CSV/Excel | ✅ |
 | 4 | Descoberta por hashtag no Instagram (Meta Graph API) | ✅ |
-| 5 | Análise e score com IA (Claude) | Próxima |
-| 6 | Gerador de mensagens com IA | |
+| 5 | Análise e score com IA (Claude) | ✅ |
+| 6 | Gerador de mensagens com IA | Próxima |
 | 7 | CRM de prospecção e campanhas | |
 | 8 | Análises avançadas e relatórios | |
 | Futura | Autenticação multiusuário (Supabase Auth) e equipe | Adiada |

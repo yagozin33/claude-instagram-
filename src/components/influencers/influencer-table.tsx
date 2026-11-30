@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, ChevronDown, Loader2, Tags, Trash2, Undo2, XCircle } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, ChevronDown, Loader2, Sparkles, Tags, Trash2, Undo2, XCircle } from "lucide-react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { bulkAction } from "@/app/(app)/influenciadores/actions";
+import { enqueueAnalysisAction } from "@/app/(app)/influenciadores/ai-actions";
 import { Avatar, ScoreBadge, SourceBadge, StatusBadge, Unavailable } from "@/components/influencers/badges";
 import { countryName, toQuery, type FilterState } from "@/components/influencers/query";
 import { Badge } from "@/components/ui/badge";
@@ -258,6 +259,24 @@ export function InfluencerTable({ rows, total, filters, page, pageCount }: Props
                 </Dropdown.Content>
               </Dropdown.Portal>
             </Dropdown.Root>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={pending}
+              onClick={() =>
+                start(async () => {
+                  const res = await enqueueAnalysisAction(allMatching ? { query } : { ids: [...selected] });
+                  if (res.ok) {
+                    toast("success", res.message);
+                    setSelected(new Set());
+                    setAllMatching(false);
+                    router.refresh();
+                  } else toast("error", res.error);
+                })
+              }
+            >
+              <Sparkles /> Analisar com IA
+            </Button>
             <Button size="sm" variant="secondary" onClick={() => setDialog("categorize")} disabled={pending}>
               <Tags /> Categorizar
             </Button>

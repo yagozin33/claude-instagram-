@@ -8,6 +8,8 @@ import { checkDatabase, FUTURE_VERSION, getIntegrationStatuses, ROADMAP } from "
 import { AgencyForm } from "./agency-form";
 import { MetaCard } from "@/components/integrations/meta-card";
 import { getMetaStatus } from "@/server/meta/connection";
+import { AiSettingsCard } from "@/components/ai/ai-settings-card";
+import { aiConfigured, getUsageSummary, queueSize } from "@/server/ai/service";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Configurações" };
@@ -15,7 +17,7 @@ export const metadata = { title: "Configurações" };
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ meta?: string }> }) {
   const { meta } = await searchParams;
   const db = getDb();
-  const [settings, integrations, health, metaStatus] = await Promise.all([getAgencySettings(db), getIntegrationStatuses(db), checkDatabase(db), getMetaStatus(db)]);
+  const [settings, integrations, health, metaStatus, aiUsage, aiQueue] = await Promise.all([getAgencySettings(db), getIntegrationStatuses(db), checkDatabase(db), getMetaStatus(db), getUsageSummary(db), queueSize(db)]);
 
   return (
     <div className="space-y-8">
@@ -38,6 +40,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </CardHeader>
         <CardContent>
           <MetaCard status={metaStatus} callback={meta} />
+        </CardContent>
+      </Card>
+
+      <Card id="ia">
+        <CardHeader>
+          <CardTitle>Inteligência artificial (Claude)</CardTitle>
+          <CardDescription>Análise e score dos influenciadores. A chave fica só no servidor.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AiSettingsCard configured={aiConfigured()} usage={aiUsage} queued={aiQueue} />
         </CardContent>
       </Card>
 

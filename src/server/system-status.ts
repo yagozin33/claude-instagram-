@@ -97,9 +97,9 @@ export async function getIntegrationStatuses(db: Database): Promise<IntegrationS
       key: "anthropic",
       name: "Anthropic Claude",
       purpose: "Análise de perfis, score de potencial e mensagens personalizadas",
-      label: secrets.anthropic ? "Chave configurada · não verificada" : "Não configurada",
-      tone: secrets.anthropic ? "info" : "neutral",
-      detail: "Verificação e uso real a partir da Fase 5. A chave fica apenas no servidor.",
+      label: secrets.anthropic ? "Chave configurada" : "Não configurada",
+      tone: secrets.anthropic ? "success" : "neutral",
+      detail: secrets.anthropic ? "Use “Verificar chave” no cartão de IA para confirmar." : "Defina ANTHROPIC_API_KEY no servidor para ativar a análise com IA.",
     },
     metaView,
     {
@@ -119,8 +119,8 @@ export const ROADMAP = [
   { phase: 2, title: "Painel e análises", description: "KPIs, funil, atividade, desempenho por estilo de mensagem", status: "done" },
   { phase: 3, title: "Influenciadores e importação CSV", description: "Tabela, cadastro manual, CSV, filtros, ações em massa, exportação", status: "done" },
   { phase: 4, title: "Descoberta por hashtag", description: "Meta Graph API, sessões com fila, cota, pausar/retomar", status: "done" },
-  { phase: 5, title: "Análise e score com IA", description: "Score 0–100, categoria, justificativa, ranking de prioridade", status: "next" },
-  { phase: 6, title: "Mensagens com IA", description: "3 estilos, PT/ES/EN, rodízio, aprovação, copiar", status: "pending" },
+  { phase: 5, title: "Análise e score com IA", description: "Score 0–100, categoria, justificativa, ranking de prioridade", status: "done" },
+  { phase: 6, title: "Mensagens com IA", description: "3 estilos, PT/ES/EN, rodízio, aprovação, copiar", status: "next" },
   { phase: 7, title: "CRM e campanhas", description: "Perfil individual, status, histórico, notas, campanhas", status: "pending" },
   { phase: 8, title: "Relatórios avançados", description: "Relatórios por campanha, aprendizado por estilo, exportações", status: "pending" },
 ] as const;

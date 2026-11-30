@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { hasDemoData } from "@/server/analytics/dashboard";
 import { parseInfluencerFilters } from "@/server/influencers/filters";
 import { listInfluencers } from "@/server/influencers/service";
+import { AiQueueBar } from "@/components/ai/ai-queue-bar";
+import { aiConfigured, countUnanalyzed, queueSize } from "@/server/ai/service";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Influenciadores" };
@@ -21,14 +23,18 @@ export const metadata = { title: "Influenciadores" };
 export default async function InfluencersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const db = getDb();
   const f = parseInfluencerFilters(await searchParams);
-  const [list, hasDemo, countries] = await Promise.all([
+  const [list, hasDemo, countries, unanalyzed, queued] = await Promise.all([
     listInfluencers(db, f),
     hasDemoData(db),
     db.execute<{ code: string; count: number }>(sql`
       SELECT country AS code, count(*)::int AS count FROM influencers
       WHERE country IS NOT NULL AND NOT username_stale AND (${f.demo}::boolean OR NOT is_demo)
       GROUP BY 1 ORDER BY 2 DESC LIMIT 30`),
+    countUnanalyzed(db),
+    queueSize(db),
   ]);
+  const activePreset =
+    f.categoria.length === 1 && f.categoria[0] === "high" ? ("best" as const) : f.categoria.length === 1 && f.categoria[0] === "none" ? ("unanalyzed" as const) : null;
   const filters: FilterState = { ...f };
   const tabs = [
     { key: "ativos", label: "Ativos" },
@@ -71,6 +77,7 @@ export default async function InfluencersPage({ searchParams }: { searchParams: 
         ))}
       </nav>
 
+      <AiQueueBar configured={aiConfigured()} unanalyzed={unanalyzed} queued={queued} activePreset={activePreset} />
       <FilterBar filters={filters} countries={[...countries]} hasDemo={hasDemo} />
       <InfluencerTable rows={list.rows} total={list.total} filters={filters} page={list.page} pageCount={list.pageCount} />
     </div>
