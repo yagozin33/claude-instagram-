@@ -62,7 +62,7 @@ const baseSchema = z.object({
 });
 export type CampaignInput = {
   name: string;
-  targetCount: unknown;
+  targetCount?: unknown;
   hashtags: string[];
   description?: unknown;
   filters?: Record<string, unknown>;
