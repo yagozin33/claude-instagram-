@@ -267,6 +267,15 @@ Os novos status foram **acrescentados** ao enum, sem renomear nem apagar nada. N
 - **Resposta recebida:** um registro manual, com anotação, leva o perfil para "Respondeu". Etapas nunca são rebaixadas.
 - Nada é enviado pela plataforma: não há DM, comentário nem resposta a Story automáticos.
 
+### Homologação (teste real)
+Guia completo em [`docs/HOMOLOGACAO.md`](docs/HOMOLOGACAO.md). Ele cobre:
+- a publicação no Supabase, na Vercel e no Railway a partir da branch `fase-6-prospeccao`;
+- as variáveis de ambiente de cada serviço;
+- o app da Meta e os custos;
+- o roteiro do primeiro teste.
+
+Em **Configurações → Instagram → Diagnóstico real da integração**, cada recurso da Meta é testado com a API oficial: conta, permissões, Business Discovery, cota e busca por hashtag (esta só com hashtag informada, porque gasta 1 vaga da cota). Quando algo falha, a tela mostra o código exato da Meta.
+
 ## Métricas do painel (definições)
 
 | Indicador | Definição |

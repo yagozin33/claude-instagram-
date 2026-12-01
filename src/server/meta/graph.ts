@@ -11,6 +11,8 @@ export class GraphError extends Error {
     readonly code?: number,
     readonly subcode?: number,
     readonly status?: number,
+    /** Texto original devolvido pela Meta (para diagnóstico; nunca contém o token). */
+    readonly metaMessage?: string,
   ) {
     super(message);
     this.name = "GraphError";
@@ -84,7 +86,7 @@ export class GraphClient {
     if (!res.ok || body.error) {
       const kind = classifyGraphError(res.status, body.error);
       log.warn({ path, status: res.status, code: body.error?.code, subcode: body.error?.error_subcode, kind }, "graph api error");
-      throw new GraphError(kind === "other" && body.error?.message ? `Erro da Meta: ${body.error.message}` : MESSAGES[kind], kind, body.error?.code, body.error?.error_subcode, res.status);
+      throw new GraphError(kind === "other" && body.error?.message ? `Erro da Meta: ${body.error.message}` : MESSAGES[kind], kind, body.error?.code, body.error?.error_subcode, res.status, body.error?.message);
     }
     return body as T;
   }

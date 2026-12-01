@@ -45,3 +45,17 @@ export async function disconnectMetaAction(): Promise<Result> {
     return { ok: false, error: "Falha ao desconectar." };
   }
 }
+
+/** Diagnóstico REAL da Meta (homologação). Só a verificação de hashtag consome cota, e só se informada. */
+export async function runMetaDiagnosticsAction(input: { hashtag?: string; username?: string }) {
+  try {
+    const actor = await requireAdmin();
+    const { runMetaDiagnostics } = await import("@/server/meta/diagnostics");
+    const report = await runMetaDiagnostics(getDb(), { hashtag: input.hashtag?.trim() || undefined, username: input.username?.trim() || undefined, actorId: actor.id });
+    revalidatePath("/configuracoes");
+    return { ok: true as const, report };
+  } catch (err) {
+    log.error({ err }, "meta diagnostics failed");
+    return { ok: false as const, error: "Não foi possível rodar o diagnóstico." };
+  }
+}

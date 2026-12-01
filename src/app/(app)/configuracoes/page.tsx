@@ -6,6 +6,8 @@ import { getAgencySettings } from "@/server/settings";
 import { CheckCircle2, CircleDashed, Loader2 } from "lucide-react";
 import { checkDatabase, FUTURE_VERSION, getIntegrationStatuses, ROADMAP } from "@/server/system-status";
 import { AgencyForm } from "./agency-form";
+import { MetaDiagnostics } from "@/components/settings/meta-diagnostics";
+import { lastDiagnostics } from "@/server/meta/diagnostics";
 import { MetaCard } from "@/components/integrations/meta-card";
 import { getMetaStatus } from "@/server/meta/connection";
 import { AiSettingsCard } from "@/components/ai/ai-settings-card";
@@ -40,6 +42,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </CardHeader>
         <CardContent>
           <MetaCard status={metaStatus} callback={meta} />
+          <div className="mt-5">
+            <MetaDiagnostics last={await lastDiagnostics(db)} connected={metaStatus.state === "connected"} />
+          </div>
         </CardContent>
       </Card>
 
