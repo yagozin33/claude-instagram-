@@ -57,10 +57,14 @@ export const campaigns = pgTable(
     startedAt: timestamp("started_at", { withTimezone: true }),
     pausedAt: timestamp("paused_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
+    // ── Fase 6.2: execução em segundo plano (só campanhas iniciadas pelo usuário) ──
+    nextRunAt: timestamp("next_run_at", { withTimezone: true }),
+    leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    waitingReason: text("waiting_reason"),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     ...timestamps,
   },
-  (t) => [index("campaigns_status_idx").on(t.status)],
+  (t) => [index("campaigns_status_idx").on(t.status), index("campaigns_next_run_idx").on(t.nextRunAt)],
 );
 
 export const campaignInfluencers = pgTable(
@@ -82,6 +86,11 @@ export const campaignInfluencers = pgTable(
     /** Passa em todos os filtros da campanha com a análise concluída (conta para a meta). */
     qualified: boolean("qualified").notNull().default(false),
     qualifiedAt: timestamp("qualified_at", { withTimezone: true }),
+    /** pending_analysis | qualified | not_qualified | to_confirm (dado indisponível para algum filtro). */
+    qualification: text("qualification").$type<"pending_analysis" | "qualified" | "not_qualified" | "to_confirm">().notNull().default("pending_analysis"),
+    /** Filtros não atendidos e filtros sem dado (a confirmar). */
+    qualificationDetail: jsonb("qualification_detail").$type<{ failed: string[]; unknown: string[] }>(),
+    evaluatedAt: timestamp("evaluated_at", { withTimezone: true }),
     sourceSessionId: uuid("source_session_id"),
     sourceHashtagId: uuid("source_hashtag_id"),
     nextAction: text("next_action"),
@@ -91,5 +100,6 @@ export const campaignInfluencers = pgTable(
     primaryKey({ columns: [t.campaignId, t.influencerId] }),
     index("campaign_influencers_inf_idx").on(t.influencerId),
     index("campaign_influencers_decision_idx").on(t.campaignId, t.decision),
+    index("campaign_influencers_qualification_idx").on(t.campaignId, t.qualification),
   ],
 );

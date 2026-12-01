@@ -180,6 +180,32 @@ O idioma e a localização inferidos só preenchem campos **não informados manu
 
 **Testes:** o cálculo e o serviço são testados com um analisador simulado. A integração com o SDK é testada interceptando o HTTP, o que confere modelo, esforço, esquema, fallback, cache e que a chave só vai no cabeçalho. No navegador, o teste usa `ANTHROPIC_BASE_URL` apontando para um servidor local de simulação. **Ainda não foi testado contra a API real.**
 
+## Campanhas de prospecção (Fase 6)
+
+### 6.0: pipeline de status
+Os novos status foram **acrescentados** ao enum, sem renomear nem apagar nada. Na tela, aparecem assim: Descoberto, Analisado, Aprovado, Rejeitado, Abordagem preparada, Aguardando envio, Contatado, Follow-up necessário, Respondeu, Interessado, Não interessado e Convertido.
+- `pending_analysis` é legado: aparece como "Descoberto" e continua no histórico.
+- A análise com IA move o perfil de "Descoberto" para "Analisado".
+- O login da Meta pede `instagram_manage_insights`, exigido pela Business Discovery.
+
+### 6.1: configuração dinâmica
+- **O que se define:** meta de perfis **qualificados**, hashtags e filtros vindos de um **registro extensível** (`src/lib/campaigns/filter-registry.ts`): seguidores, engajamento, nichos (sugeridos ou livres), países (ISO) e idiomas (ISO 639-1).
+- **Filtro novo** no futuro = uma entrada nova no registro, sem migration.
+- **Controle do usuário:** criar gera **rascunho**, editar não muda o estado e o limite diário de contatos não tem padrão.
+
+### 6.2: execução em segundo plano
+- **Só você inicia.** A confirmação mostra Instagram conectado, IA, cota de hashtags e **impacto de custo** (custo médio real por análise e teto mensal).
+- **O orquestrador (worker)**, a cada passo:
+  1. cria sessões de descoberta com a **conta Instagram conectada (OAuth)**;
+  2. vincula os perfis encontrados à campanha, sem duplicar e com sessão e hashtag de origem;
+  3. coloca os não analisados na fila de IA (cada perfil é analisado **uma vez**, mesmo em várias campanhas);
+  4. reavalia a qualificação.
+- **Qualificação:** "qualificado" (passa em todos os filtros), "não atende" (com os filtros que falharam) ou **"a confirmar"** (dado indisponível: nicho livre, idioma não detectado ou localização sem evidência). Só os qualificados contam para a meta.
+- **Encerramento:** **concluída** ao atingir a meta (encerra buscas e análises pendentes da campanha). **Esgotada** quando as fontes acabam. Com "reler posts recentes a cada N horas", a campanha continua (útil durante a noite).
+- **Pausar, retomar e cancelar** a qualquer momento, com o progresso salvo. Um erro da Meta (token, App Review) **pausa** a campanha com o motivo.
+- **Robustez:** a reserva com `SKIP LOCKED` permite vários workers. Um worker que cai é substituído quando a reserva vence (2 min), e a busca retoma do cursor salvo.
+- As sessões de campanha aparecem em Descoberta como "Controlada pela campanha". A **descoberta avulsa** segue igual.
+
 ## Métricas do painel (definições)
 
 | Indicador | Definição |
@@ -208,7 +234,7 @@ dia (7 e 30 dias), semana (90 dias) ou mês (12 meses e "Tudo") no fuso `APP_TIM
 | 3 | Gestão de influenciadores e importação CSV/Excel | ✅ |
 | 4 | Descoberta por hashtag no Instagram (Meta Graph API) | ✅ |
 | 5 | Análise e score com IA (Claude) | ✅ |
-| 6 | Gerador de mensagens com IA | Próxima |
+| 6 | Prospecção inteligente: 6.0 status ✅ · 6.1 campanhas ✅ · 6.2 execução em segundo plano ✅ · 6.3–6.8 em andamento | Em andamento |
 | 7 | CRM de prospecção e campanhas | |
 | 8 | Análises avançadas e relatórios | |
 | Futura | Autenticação multiusuário (Supabase Auth) e equipe | Adiada |

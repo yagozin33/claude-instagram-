@@ -38,6 +38,8 @@ export const createSessionSchema = z.object({
   filters: sessionFiltersSchema,
   maxPostsPerHashtag: z.coerce.number().int().min(25).max(500).default(100),
   start: z.boolean().default(true),
+  /** Fase 6.2: sessão criada pelo orquestrador de uma campanha (sessões avulsas não informam). */
+  campaignId: z.uuid().optional(),
 });
 export type CreateSessionInput = z.input<typeof createSessionSchema>;
 
@@ -61,6 +63,7 @@ export async function createSession(db: Database, input: CreateSessionInput, act
         maxPostsPerHashtag: data.maxPostsPerHashtag,
         status: data.start ? "queued" : "draft",
         nextRunAt: data.start ? new Date() : null,
+        campaignId: data.campaignId ?? null,
         createdBy: actorId,
       })
       .returning();

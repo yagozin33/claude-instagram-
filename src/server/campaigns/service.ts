@@ -60,7 +60,16 @@ const baseSchema = z.object({
   communicationGuidelines: z.preprocess((v) => (typeof v === "string" ? v.trim() || null : v ?? null), z.string().max(4000, "Máximo de 4000 caracteres.").nullable()),
   recentRescanHours: optInt(1, 168, "Intervalo de releitura inválido (1 a 168 horas)."),
 });
-export type CampaignInput = z.input<typeof baseSchema>;
+export type CampaignInput = {
+  name: string;
+  targetCount: unknown;
+  hashtags: string[];
+  description?: unknown;
+  filters?: Record<string, unknown>;
+  dailyContactLimit?: unknown;
+  communicationGuidelines?: unknown;
+  recentRescanHours?: unknown;
+};
 
 /** Valida tudo e devolve erros por campo (em português) — nada é gravado se houver erro. */
 export function validateCampaignInput(input: CampaignInput) {
@@ -203,3 +212,39 @@ export async function campaignHistory(db: Database, id: string) {
     SELECT action, created_at, metadata FROM audit_log WHERE entity_type = 'campaign' AND entity_id = ${id} ORDER BY created_at DESC LIMIT 50`);
 }
 
+
+// ─── Progresso (Etapa 6.2) ─────────────────────────────────────────────────
+
+export async function getCampaignProgress(db: Database, id: string) {
+  const [q] = await db.execute<{ linked: number; pending_analysis: number; qualified: number; not_qualified: number; to_confirm: number }>(sql`
+    SELECT count(*)::int AS linked,
+      count(*) FILTER (WHERE qualification = 'pending_analysis')::int AS pending_analysis,
+      count(*) FILTER (WHERE qualification = 'qualified')::int AS qualified,
+      count(*) FILTER (WHERE qualification = 'not_qualified')::int AS not_qualified,
+      count(*) FILTER (WHERE qualification = 'to_confirm')::int AS to_confirm
+    FROM campaign_influencers WHERE campaign_id = ${id}`);
+  const sessions = await db.execute<{ id: string; name: string; status: string; posts_scanned: number; candidates_found: number; new_profiles: number; waiting_reason: string | null; last_error: string | null; created_at: string; api_calls: number }>(sql`
+    SELECT id, name, status, posts_scanned, candidates_found, new_profiles, waiting_reason, last_error, created_at, COALESCE((stats->>'apiCalls')::int, 0) AS api_calls
+    FROM search_sessions WHERE campaign_id = ${id} ORDER BY created_at DESC`);
+  // Custo de IA estimado dos perfis desta campanha (análises feitas desde o início da campanha).
+  const [cost] = await db.execute<{ cost: number; calls: number }>(sql`
+    SELECT COALESCE(sum(u.cost_usd), 0)::float AS cost, count(*)::int AS calls
+    FROM ai_usage u
+    JOIN campaign_influencers ci ON ci.influencer_id = u.influencer_id AND ci.campaign_id = ${id}
+    JOIN campaigns c ON c.id = ci.campaign_id
+    WHERE u.purpose = 'analysis' AND c.started_at IS NOT NULL AND u.created_at >= c.started_at`);
+  const profiles = await db.execute<{ id: string; username: string; full_name: string | null; followers_count: number | null; potential_score: number | null; qualification: string; qualification_detail: { failed: string[]; unknown: string[] } | null; added_at: string; hashtag: string | null }>(sql`
+    SELECT i.id, i.username, i.full_name, i.followers_count, i.potential_score, ci.qualification, ci.qualification_detail, ci.added_at, h.tag AS hashtag
+    FROM campaign_influencers ci JOIN influencers i ON i.id = ci.influencer_id LEFT JOIN hashtags h ON h.id = ci.source_hashtag_id
+    WHERE ci.campaign_id = ${id}
+    ORDER BY CASE ci.qualification WHEN 'qualified' THEN 0 WHEN 'to_confirm' THEN 1 WHEN 'pending_analysis' THEN 2 ELSE 3 END, i.potential_score DESC NULLS LAST, ci.added_at
+    LIMIT 200`);
+  return { counts: q, sessions: [...sessions], ai: cost, profiles: [...profiles] };
+}
+
+/** Custo médio real por análise (do seu histórico) — para estimar o impacto antes de iniciar. */
+export async function averageAnalysisCost(db: Database) {
+  const [r] = await db.execute<{ avg: number | null; n: number }>(sql`
+    SELECT avg(cost_usd)::float AS avg, count(*)::int AS n FROM ai_usage WHERE purpose = 'analysis' AND status = 'ok'`);
+  return { avgUsd: r.avg, samples: r.n };
+}

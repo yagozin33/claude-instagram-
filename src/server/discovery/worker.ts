@@ -1,6 +1,7 @@
 import type { Database } from "@/db";
 import { childLogger } from "@/lib/logger";
 import { aiConfigured, getAnalyzer, processAnalysisQueue } from "@/server/ai/service";
+import { runCampaignTick } from "@/server/campaigns/orchestrator";
 import { makeMetaEngineDeps } from "./deps";
 import { runWorkerTick } from "./engine";
 
@@ -19,10 +20,16 @@ export function startDiscoveryWorker(db: Database) {
     if (stopped) return;
     let delay = IDLE_MS;
     try {
+      // Campanhas iniciadas pelo usuário (orquestram sessões e qualificação).
+      const c = await runCampaignTick(db, { aiConfigured: aiConfigured() });
+      if (c) {
+        log.info({ campaignId: c.campaignId, action: c.action, qualified: c.qualified, linked: c.linked }, "campaign step");
+        delay = BUSY_MS;
+      }
       const r = await runWorkerTick(db, () => makeMetaEngineDeps(db));
       if (r) {
         log.info({ sessionId: r.sessionId, action: r.action, detail: r.detail }, "step");
-        delay = r.action === "idle" ? IDLE_MS : BUSY_MS;
+        if (r.action !== "idle") delay = BUSY_MS;
       }
       // Fila de análise com IA (só com a chave configurada).
       if (aiConfigured()) {

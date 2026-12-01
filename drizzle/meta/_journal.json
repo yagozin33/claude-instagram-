@@ -64,6 +64,13 @@
       "when": 1796083200689,
       "tag": "0008_campaigns_phase6",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796084725422,
+      "tag": "0009_campaign_execution",
+      "breakpoints": true
     }
   ]
 }

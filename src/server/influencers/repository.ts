@@ -191,9 +191,11 @@ export async function mergeInto(tx: Tx, targetId: string, sourceId: string) {
   // Se o perfil-alvo já estiver na campanha, mantém o vínculo dele e só completa o que estiver vazio.
   await tx.execute(sql`
     INSERT INTO campaign_influencers (campaign_id, influencer_id, added_by, added_at, decision, decided_at, decided_by, decision_note,
-      qualified, qualified_at, source_session_id, source_hashtag_id, next_action, next_action_at)
+      qualified, qualified_at, source_session_id, source_hashtag_id, next_action, next_action_at,
+      qualification, qualification_detail, evaluated_at)
     SELECT campaign_id, ${targetId}, added_by, added_at, decision, decided_at, decided_by, decision_note,
-      qualified, qualified_at, source_session_id, source_hashtag_id, next_action, next_action_at
+      qualified, qualified_at, source_session_id, source_hashtag_id, next_action, next_action_at,
+      qualification, qualification_detail, evaluated_at
     FROM campaign_influencers WHERE influencer_id = ${sourceId}
     ON CONFLICT (campaign_id, influencer_id) DO UPDATE SET
       decision = CASE WHEN campaign_influencers.decision = 'pending' THEN EXCLUDED.decision ELSE campaign_influencers.decision END,

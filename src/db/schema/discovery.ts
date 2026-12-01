@@ -128,7 +128,7 @@ export const searchSessions = pgTable(
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     ...timestamps,
   },
-  (t) => [index("search_sessions_status_idx").on(t.status), index("search_sessions_created_idx").on(t.createdAt)],
+  (t) => [index("search_sessions_status_idx").on(t.status), index("search_sessions_created_idx").on(t.createdAt), index("search_sessions_campaign_idx").on(t.campaignId)],
 );
 
 export const searchSessionHashtags = pgTable(

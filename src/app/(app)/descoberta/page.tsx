@@ -170,7 +170,13 @@ export default async function DiscoveryPage() {
                       <td className="py-2.5 text-right font-medium tabular-nums">{formatNumber(s.newProfiles)}</td>
                       <td className="whitespace-nowrap py-2.5 pl-4 text-xs text-muted-foreground">{formatDateTime(s.createdAt)}</td>
                       <td className="py-2.5 pl-2">
-                        <SessionActions id={s.id} status={s.status} />
+                        {s.campaignId ? (
+                          <Link href={`/campanhas/${s.campaignId}`} className="text-xs text-primary hover:underline">
+                            Controlada pela campanha
+                          </Link>
+                        ) : (
+                          <SessionActions id={s.id} status={s.status} />
+                        )}
                       </td>
                     </tr>
                   ))}

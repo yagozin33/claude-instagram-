@@ -57,7 +57,15 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
             {s.completedAt && ` · concluída em ${formatDateTime(s.completedAt)}`}
           </span>
         }
-        actions={<SessionActions id={s.id} status={s.status} size="md" />}
+        actions={
+          s.campaignId ? (
+            <Button asChild variant="secondary">
+              <Link href={`/campanhas/${s.campaignId}`}>Controlada pela campanha · abrir</Link>
+            </Button>
+          ) : (
+            <SessionActions id={s.id} status={s.status} size="md" />
+          )
+        }
       />
 
       {s.lastError && (

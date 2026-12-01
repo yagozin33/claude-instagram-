@@ -120,7 +120,7 @@ export const ROADMAP = [
   { phase: 3, title: "Influenciadores e importação CSV", description: "Tabela, cadastro manual, CSV, filtros, ações em massa, exportação", status: "done" },
   { phase: 4, title: "Descoberta por hashtag", description: "Meta Graph API, sessões com fila, cota, pausar/retomar", status: "done" },
   { phase: 5, title: "Análise e score com IA", description: "Score 0–100, categoria, justificativa, ranking de prioridade", status: "done" },
-  { phase: 6, title: "Mensagens com IA", description: "3 estilos, PT/ES/EN, rodízio, aprovação, copiar", status: "next" },
+  { phase: 6, title: "Prospecção inteligente", description: "Campanhas em segundo plano (6.0–6.2 ✓), seleção manual, seus modelos de mensagem, personalização, contatos", status: "next" },
   { phase: 7, title: "CRM e campanhas", description: "Perfil individual, status, histórico, notas, campanhas", status: "pending" },
   { phase: 8, title: "Relatórios avançados", description: "Relatórios por campanha, aprendizado por estilo, exportações", status: "pending" },
 ] as const;
