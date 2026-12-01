@@ -180,7 +180,9 @@ export async function buildPreviewContext(db: Database, influencerId: string, la
       .limit(1),
   ]);
 
-  const firstName = i.fullName?.trim().split(/\s+/)[0];
+  const rawFirst = i.fullName?.trim().split(/\s+/)[0];
+  // Só ajusta a inicial (nomes públicos às vezes vêm em minúsculas); o resto fica como no perfil.
+  const firstName = rawFirst ? rawFirst.charAt(0).toLocaleUpperCase("pt-BR") + rawFirst.slice(1) : undefined;
   const v: Record<string, PlaceholderValue> = {
     nome: firstName ? { status: "ok", value: firstName } : { status: "missing", reason: "O perfil não tem nome público." },
     usuário: { status: "ok", value: `@${i.username}` },

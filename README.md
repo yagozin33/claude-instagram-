@@ -246,6 +246,15 @@ Os novos status foram **acrescentados** ao enum, sem renomear nem apagar nada. N
   - Os marcadores de IA mostram em qual dado real a Etapa C vai se basear (ex.: a legenda do último post).
   - A prévia não chama a IA e não tem custo.
 
+### Etapa C: personalização das mensagens
+- **No perfil → "Preparar mensagens"** (ou pelo atalho na aba Qualificados da prospecção): uma mensagem por estilo, usando o **modelo padrão do idioma do perfil**. No diálogo dá para trocar o modelo de cada estilo ou marcar "Não usar". Se não houver padrão nesse idioma, o diálogo pede que você escolha.
+- **O texto do modelo é mantido exatamente.** O sistema monta a mensagem e só troca os marcadores:
+  - **Marcadores de perfil e agência:** preenchidos direto com os dados, sem IA e sem custo. `[[nicho]]` e `[[seguidores]]` saem no idioma do modelo.
+  - **`[[conteúdo recente]]` e `[[destaque do perfil]]`:** uma única chamada ao Claude para os 3 estilos (esforço baixo), feita só se houver material público real (legendas ou análise). A IA devolve apenas o trecho e uma **citação literal** do material, e o sistema confere se a citação existe de verdade. Valores sem citação válida, longos demais ou com link, @menção ou quebra de linha são descartados.
+  - **Sem dado:** o marcador fica no texto (ex.: `[[cidade]]`), aparece em vermelho, e o motivo fica registrado. Nada é inventado.
+- **Custo:** o diálogo mostra antes se haverá chamada e qual a estimativa. O teto mensal é verificado **antes** da chamada; se estiver atingido, nenhuma chamada é feita e os marcadores de IA ficam sem dado, com aviso. Se nada mudou desde a última preparação, o resultado anterior é **reaproveitado sem custo** (a opção "Preparar de novo mesmo sem mudanças" força uma nova chamada). O uso é registrado em `ai_usage` (finalidade `messages`).
+- **Rastreabilidade:** cada mensagem guarda o modelo usado, os marcadores sem dado e a origem de cada valor ("De onde veio cada dado"). As preparações anteriores ficam no histórico. **Nada é enviado.**
+
 ## Métricas do painel (definições)
 
 | Indicador | Definição |
@@ -274,7 +283,7 @@ dia (7 e 30 dias), semana (90 dias) ou mês (12 meses e "Tudo") no fuso `APP_TIM
 | 3 | Gestão de influenciadores e importação CSV/Excel | ✅ |
 | 4 | Descoberta por hashtag no Instagram (Meta Graph API) | ✅ |
 | 5 | Análise e score com IA (Claude) | ✅ |
-| 6 | Prospecção inteligente: 6.0 status ✅ · 6.1 campanhas ✅ · 6.2 execução em segundo plano ✅ · 6.3 país, orçamento, reabertura e atividade ✅ · Versão 1: Etapa A (simplificação) ✅ · Etapa B (modelos) ✅ · C personalização, D revisão e contato em andamento | Em andamento |
+| 6 | Prospecção inteligente: 6.0 status ✅ · 6.1 campanhas ✅ · 6.2 execução em segundo plano ✅ · 6.3 país, orçamento, reabertura e atividade ✅ · Versão 1: Etapa A (simplificação) ✅ · Etapa B (modelos) ✅ · Etapa C (personalização) ✅ · D revisão e contato em andamento | Em andamento |
 | 7 | CRM de prospecção e campanhas | |
 | 8 | Análises avançadas e relatórios | |
 | Futura | Autenticação multiusuário (Supabase Auth) e equipe | Adiada |
