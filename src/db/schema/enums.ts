@@ -74,7 +74,7 @@ export const contactEventTypeEnum = pgEnum("contact_event_type", [
   "other",
 ]);
 
-export const contactChannelEnum = pgEnum("contact_channel", ["instagram_dm", "email", "whatsapp", "phone", "other"]);
+export const contactChannelEnum = pgEnum("contact_channel", ["instagram_dm", "email", "whatsapp", "phone", "other", "instagram_story_reply", "instagram_comment"]);
 
 export const searchSessionStatusEnum = pgEnum("search_session_status", [
   "draft",

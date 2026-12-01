@@ -18,6 +18,8 @@ import { aiConfigured } from "@/server/ai/service";
 import { NotesPanel } from "./notes-panel";
 import { MessagesPanel, type PreparedMessage } from "@/components/messages/messages-panel";
 import { latestBatch } from "@/server/messages/generate";
+import { getContactStatus } from "@/server/messages/review";
+import { ContactHistory } from "@/components/messages/messages-panel";
 import { RecordStoryButton, RefreshActivityButton } from "@/components/activity/activity-controls";
 import { ACTIVITY_LABELS, getActivityHistory, STORY_API_NOTE, storyView } from "@/server/activity/service";
 import { getMetaStatus } from "@/server/meta/connection";
@@ -28,15 +30,6 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 const ATTR_SOURCE = { manual: "informado manualmente", ai_inferred: "inferido pela IA", provider: "provedor de dados" } as const;
-const CONTACT_LABELS: Record<string, string> = {
-  message_sent: "Mensagem enviada",
-  follow_up_sent: "Follow-up enviado",
-  reply_received: "Resposta recebida",
-  marked_interested: "Marcado como interessado",
-  marked_not_interested: "Marcado como não interessado",
-  partnership_closed: "Convertido",
-  other: "Contato",
-};
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -50,7 +43,7 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const detail = await getInfluencerDetail(getDb(), id);
   if (!detail) notFound();
-  const { influencer: i, analyses, history, notes, contacts, snapshots, posts, campaigns } = detail;
+  const { influencer: i, analyses, history, notes, snapshots, posts, campaigns } = detail;
 
   const providers = await getProfileProviders(getDb());
   const avail = await Promise.all(providers.map((p) => p.availability()));
@@ -64,8 +57,10 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
     return {
       id: m.id, style: m.style, language: m.language, text: m.editedText ?? m.originalText, templateName: p.templateName ?? null,
       missing: m.missingMarkers, entries: p.entries ?? {}, createdAt: m.createdAt.toISOString(), usedAi: m.model !== "sem-ia",
+      status: m.status, approvedAt: m.approvedAt?.toISOString() ?? null, sentAt: m.sentAt?.toISOString() ?? null,
     };
   });
+  const contactStatus = await getContactStatus(getDb(), i.id);
   const lastCheck = activity.checks[0];
 
   return (
@@ -179,7 +174,7 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
               <CardTitle>Mensagens de abordagem</CardTitle>
             </CardHeader>
             <CardContent>
-              <MessagesPanel influencerId={i.id} isDemo={i.isDemo} messages={prepared} />
+              <MessagesPanel influencerId={i.id} username={i.username} isDemo={i.isDemo} messages={prepared} contact={contactStatus} />
             </CardContent>
           </Card>
 
@@ -348,17 +343,10 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
               <CardTitle>Histórico de contato</CardTitle>
             </CardHeader>
             <CardContent>
-              {contacts.length === 0 ? (
+              {contactStatus.records.length === 0 && !contactStatus.statusOnly ? (
                 <p className="text-sm text-muted-foreground">Nenhum contato registrado.</p>
               ) : (
-                <ul className="space-y-2 text-sm">
-                  {contacts.map((c) => (
-                    <li key={c.id}>
-                      <p className="font-medium">{CONTACT_LABELS[c.type] ?? c.type}</p>
-                      <p className="text-xs text-muted-foreground">{formatDateTime(c.occurredAt)}</p>
-                    </li>
-                  ))}
-                </ul>
+                <ContactHistory contact={contactStatus} />
               )}
             </CardContent>
           </Card>

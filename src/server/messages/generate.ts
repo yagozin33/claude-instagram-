@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import type { Database } from "@/db";
-import { aiAnalyses, aiUsage, auditLog, influencerPosts, influencers, messageTemplates, outreachMessages } from "@/db/schema";
+import { aiAnalyses, aiUsage, auditLog, campaignInfluencers, influencerPosts, influencers, messageTemplates, outreachMessages } from "@/db/schema";
 import { env } from "@/lib/env";
 import { childLogger } from "@/lib/logger";
 import { parseTemplate, type PlaceholderValue } from "@/lib/messages/placeholders";
@@ -9,6 +9,7 @@ import { ClaudePersonalizer, AI_MARKERS, buildPersonalizationContent, buildPerso
 import { estimateCostUsd } from "@/server/ai/pricing";
 import { getEffectiveBudget, getMonthlySpend } from "@/server/ai/service";
 import { getAgencySettings } from "@/server/settings";
+import { getContactStatus } from "./review";
 import { buildPreviewContext, STYLES, type MessageTemplate, type TemplateLanguage, type TemplateStyle } from "./templates";
 
 const log = childLogger("messages.generate");
@@ -78,7 +79,8 @@ export async function costPreview(db: Database, influencerId: string, choice: Te
   const needsAi = plan.styles.some((s) => s.aiMarkers.some((m) => hasMaterial(m, material)));
   const [estimate, budget, spend] = await Promise.all([estimatePersonalizationCost(db), getEffectiveBudget(db), getMonthlySpend(db)]);
   const blocked = needsAi && budget.budgetUsd != null && spend.costUsd + estimate > budget.budgetUsd;
-  return { plan, needsAi, aiReady, estimateUsd: needsAi ? estimate : 0, budgetUsd: budget.budgetUsd, spentUsd: spend.costUsd, blocked };
+  const contact = await getContactStatus(db, influencerId);
+  return { plan, needsAi, aiReady, estimateUsd: needsAi ? estimate : 0, budgetUsd: budget.budgetUsd, spentUsd: spend.costUsd, blocked, contact };
 }
 
 type Material = { captions: { postedAt: string | null; caption: string }[]; strengths: string[]; analysisId: string | null };
@@ -152,6 +154,11 @@ export async function generateMessages(
   const [inf] = await db.select({ username: influencers.username, isDemo: influencers.isDemo, archivedAt: influencers.archivedAt }).from(influencers).where(eq(influencers.id, influencerId));
   if (inf.isDemo) throw new GenerationError("Perfis de demonstração não recebem mensagens.");
   const material = await aiMaterial(db, influencerId);
+  // Prospecção de origem: a informada, senão a mais recente em que o perfil apareceu.
+  const campaignId =
+    opts.campaignId !== undefined
+      ? opts.campaignId
+      : ((await db.select({ id: campaignInfluencers.campaignId }).from(campaignInfluencers).where(eq(campaignInfluencers.influencerId, influencerId)).orderBy(desc(campaignInfluencers.addedAt)).limit(1))[0]?.id ?? null);
   const ctxByLang = new Map<TemplateLanguage, Record<string, PlaceholderValue>>();
   for (const l of new Set(active.map((s) => s.template.language))) ctxByLang.set(l, (await buildPreviewContext(db, influencerId, l))!.values);
 
@@ -265,7 +272,7 @@ export async function generateMessages(
     return {
       influencerId,
       analysisId: material.analysisId,
-      campaignId: opts.campaignId ?? null,
+      campaignId,
       generationBatchId: batchId,
       style: s.style,
       language: s.template.language,

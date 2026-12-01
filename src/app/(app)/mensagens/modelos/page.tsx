@@ -30,7 +30,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
     <div className="space-y-6">
       <PageHeader
         title="Modelos de mensagem"
-        description="Seus textos de abordagem, por estilo e idioma. A preparação das mensagens para cada perfil chega na próxima etapa."
+        description="Seus textos de abordagem, por estilo e idioma. As mensagens de cada perfil são preparadas a partir destes modelos."
         actions={
           <Button asChild size="sm">
             <Link href={`/mensagens/modelos/novo${lang ? `?idioma=${lang}` : ""}`}>
