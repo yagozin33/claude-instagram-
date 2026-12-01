@@ -94,7 +94,23 @@ export const sessionHashtagStatusEnum = pgEnum("session_hashtag_status", [
   "failed",
 ]);
 
-export const campaignStatusEnum = pgEnum("campaign_status", ["active", "paused", "archived"]);
+/**
+ * Estados da campanha. "active" e "archived" são da Fase 1 (preservados, sem uso);
+ * a Fase 6 acrescenta o ciclo de vida da prospecção.
+ */
+export const campaignStatusEnum = pgEnum("campaign_status", [
+  "active",
+  "paused",
+  "archived",
+  "draft",
+  "running",
+  "completed",
+  "exhausted",
+  "cancelled",
+]);
+
+/** Decisão de seleção do usuário, por campanha (Fase 6). */
+export const campaignDecisionEnum = pgEnum("campaign_decision", ["pending", "under_review", "approved", "rejected"]);
 
 export const integrationProviderEnum = pgEnum("integration_provider", [
   "meta_graph",

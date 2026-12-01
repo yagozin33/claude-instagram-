@@ -1,0 +1,55 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getDb } from "@/db";
+import { childLogger } from "@/lib/logger";
+import { requireAdmin } from "@/server/auth";
+import { CampaignStateError, CampaignValidationError, createCampaign, transitionCampaign, updateCampaign, type CampaignInput } from "@/server/campaigns/service";
+
+const log = childLogger("campaigns.actions");
+export type CampaignActionResult = { ok: true; id: string; message: string } | { ok: false; error: string; fieldErrors?: Record<string, string> };
+
+function fail(err: unknown): { ok: false; error: string; fieldErrors?: Record<string, string> } {
+  if (err instanceof CampaignValidationError) return { ok: false, error: "Revise os campos destacados.", fieldErrors: err.fieldErrors };
+  if (err instanceof CampaignStateError) return { ok: false, error: err.message };
+  if (err instanceof Error && err.name === "UnauthorizedError") return { ok: false, error: "Sessão expirada. Entre novamente." };
+  log.error({ err }, "campaign action failed");
+  return { ok: false, error: "Não foi possível salvar. Tente novamente." };
+}
+
+/** Cria a campanha como RASCUNHO. Ela não inicia: a execução é sempre manual. */
+export async function createCampaignAction(input: CampaignInput): Promise<CampaignActionResult> {
+  try {
+    const actor = await requireAdmin();
+    const c = await createCampaign(getDb(), input, actor.id);
+    revalidatePath("/campanhas");
+    return { ok: true, id: c.id, message: "Campanha criada como rascunho." };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function updateCampaignAction(id: string, input: CampaignInput): Promise<CampaignActionResult> {
+  try {
+    const actor = await requireAdmin();
+    const c = await updateCampaign(getDb(), z.uuid().parse(id), input, actor.id);
+    revalidatePath("/campanhas");
+    revalidatePath(`/campanhas/${id}`);
+    return { ok: true, id: c.id, message: "Configuração salva. O estado da campanha não mudou." };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function cancelCampaignAction(id: string, reason?: string): Promise<CampaignActionResult> {
+  try {
+    const actor = await requireAdmin();
+    const c = await transitionCampaign(getDb(), z.uuid().parse(id), "cancel", actor.id, reason?.trim() || undefined);
+    revalidatePath("/campanhas");
+    revalidatePath(`/campanhas/${id}`);
+    return { ok: true, id: c.id, message: "Campanha cancelada." };
+  } catch (err) {
+    return fail(err);
+  }
+}

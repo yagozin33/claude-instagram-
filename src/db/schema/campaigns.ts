@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
+  jsonb,
   date,
   index,
   integer,
@@ -12,8 +14,10 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { timestamps, users } from "./core";
-import { campaignStatusEnum, messageLanguageEnum, nicheEnum } from "./enums";
+import { campaignDecisionEnum, campaignStatusEnum, messageLanguageEnum, nicheEnum } from "./enums";
 import { influencers } from "./influencers";
+
+export type CampaignFiltersJson = { version?: number; values?: Record<string, unknown> };
 
 /**
  * Campanha de prospecção (ex.: "Lifestyle México"): hashtags, nichos e filtros
@@ -37,6 +41,22 @@ export const campaigns = pgTable(
     preferredLanguage: messageLanguageEnum("preferred_language"),
     startsOn: date("starts_on"),
     endsOn: date("ends_on"),
+    // ── Fase 6: configuração dinâmica ────────────────────────────────────
+    // As colunas tipadas acima (target_niches, min_followers…) são da Fase 1 e ficam
+    // preservadas; a configuração de prospecção vive em `filters` (registro extensível).
+    /** Meta de perfis QUALIFICADOS (passam nos filtros e já foram analisados). */
+    targetCount: integer("target_count"),
+    /** Filtros dinâmicos: { version, values: { <chave do registro>: valor } }. */
+    filters: jsonb("filters").$type<CampaignFiltersJson>().notNull().default({}),
+    /** Limite diário de contatos manuais — sem padrão: fica vazio até o usuário definir. */
+    dailyContactLimit: integer("daily_contact_limit"),
+    communicationGuidelines: text("communication_guidelines"),
+    /** Reler posts recentes das hashtags a cada N horas (Etapa 6.2); vazio = não reler. */
+    recentRescanHours: integer("recent_rescan_hours"),
+    statusReason: text("status_reason"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     ...timestamps,
   },
@@ -54,9 +74,22 @@ export const campaignInfluencers = pgTable(
       .references(() => influencers.id, { onDelete: "cascade" }),
     addedBy: uuid("added_by").references(() => users.id, { onDelete: "set null" }),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+    // ── Fase 6 ──
+    decision: campaignDecisionEnum("decision").notNull().default("pending"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decisionNote: text("decision_note"),
+    /** Passa em todos os filtros da campanha com a análise concluída (conta para a meta). */
+    qualified: boolean("qualified").notNull().default(false),
+    qualifiedAt: timestamp("qualified_at", { withTimezone: true }),
+    sourceSessionId: uuid("source_session_id"),
+    sourceHashtagId: uuid("source_hashtag_id"),
+    nextAction: text("next_action"),
+    nextActionAt: timestamp("next_action_at", { withTimezone: true }),
   },
   (t) => [
     primaryKey({ columns: [t.campaignId, t.influencerId] }),
     index("campaign_influencers_inf_idx").on(t.influencerId),
+    index("campaign_influencers_decision_idx").on(t.campaignId, t.decision),
   ],
 );

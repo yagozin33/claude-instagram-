@@ -187,10 +187,23 @@ export async function mergeInto(tx: Tx, targetId: string, sourceId: string) {
   ]) {
     await tx.execute(sql`UPDATE ${sql.identifier(table)} SET influencer_id = ${targetId} WHERE influencer_id = ${sourceId}`);
   }
+  // Vínculos com campanhas: copia TODOS os campos (inclusive decisão/origem da Fase 6).
+  // Se o perfil-alvo já estiver na campanha, mantém o vínculo dele e só completa o que estiver vazio.
   await tx.execute(sql`
-    INSERT INTO campaign_influencers (campaign_id, influencer_id, added_by, added_at)
-    SELECT campaign_id, ${targetId}, added_by, added_at FROM campaign_influencers WHERE influencer_id = ${sourceId}
-    ON CONFLICT DO NOTHING`);
+    INSERT INTO campaign_influencers (campaign_id, influencer_id, added_by, added_at, decision, decided_at, decided_by, decision_note,
+      qualified, qualified_at, source_session_id, source_hashtag_id, next_action, next_action_at)
+    SELECT campaign_id, ${targetId}, added_by, added_at, decision, decided_at, decided_by, decision_note,
+      qualified, qualified_at, source_session_id, source_hashtag_id, next_action, next_action_at
+    FROM campaign_influencers WHERE influencer_id = ${sourceId}
+    ON CONFLICT (campaign_id, influencer_id) DO UPDATE SET
+      decision = CASE WHEN campaign_influencers.decision = 'pending' THEN EXCLUDED.decision ELSE campaign_influencers.decision END,
+      decided_at = COALESCE(campaign_influencers.decided_at, EXCLUDED.decided_at),
+      decided_by = COALESCE(campaign_influencers.decided_by, EXCLUDED.decided_by),
+      decision_note = COALESCE(campaign_influencers.decision_note, EXCLUDED.decision_note),
+      source_session_id = COALESCE(campaign_influencers.source_session_id, EXCLUDED.source_session_id),
+      source_hashtag_id = COALESCE(campaign_influencers.source_hashtag_id, EXCLUDED.source_hashtag_id),
+      next_action = COALESCE(campaign_influencers.next_action, EXCLUDED.next_action),
+      next_action_at = COALESCE(campaign_influencers.next_action_at, EXCLUDED.next_action_at)`);
   await tx.execute(sql`
     INSERT INTO session_results (session_id, influencer_id, hashtag_id, is_new, found_at)
     SELECT session_id, ${targetId}, hashtag_id, is_new, found_at FROM session_results WHERE influencer_id = ${sourceId}
