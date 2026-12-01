@@ -94,7 +94,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 )}
                 <div>
                   <p className="text-sm font-medium">
-                    Fase {r.phase} · {r.title}
+                    {/^\d+$/.test(r.phase) ? `Fase ${r.phase}` : `Etapa ${r.phase}`} · {r.title}
                   </p>
                   <p className="text-xs text-muted-foreground">{r.description}</p>
                 </div>

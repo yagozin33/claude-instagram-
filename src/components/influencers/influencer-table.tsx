@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, ChevronDown, Loader2, Sparkles, Tags, Trash2, Undo2, XCircle } from "lucide-react";
+import { Activity, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, ChevronDown, Loader2, Sparkles, Tags, Trash2, Undo2, Archive } from "lucide-react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -166,7 +166,7 @@ export function InfluencerTable({ rows, total, filters, page, pageCount }: Props
                         <span className="flex items-center gap-1.5 font-medium group-hover:text-primary">
                           @{r.username}
                           {r.isDemo && <Badge tone="warning">demo</Badge>}
-                          {r.archivedAt && <Badge tone="danger">rejeitado</Badge>}
+                          {r.archivedAt && <Badge tone="neutral">arquivado</Badge>}
                         </span>
                         <span className="block truncate text-xs text-muted-foreground">{r.fullName ?? "Nome indisponível"}</span>
                       </span>
@@ -317,7 +317,7 @@ export function InfluencerTable({ rows, total, filters, page, pageCount }: Props
             ) : null}
             {filters.ver !== "rejeitados" && (
               <Button size="sm" variant="secondary" onClick={() => setDialog("reject")} disabled={pending}>
-                <XCircle /> Rejeitar
+                <Archive /> Arquivar
               </Button>
             )}
             <Button size="sm" variant="ghost" className="text-danger hover:text-danger" onClick={() => setDialog("delete")} disabled={pending}>
@@ -329,7 +329,7 @@ export function InfluencerTable({ rows, total, filters, page, pageCount }: Props
 
       <CategorizeDialog open={dialog === "categorize"} onClose={() => setDialog(null)} count={count} onSubmit={(a) => run(a, () => setDialog(null))} pending={pending} />
       <RejectDialog open={dialog === "reject"} onClose={() => setDialog(null)} count={count} onSubmit={(reason) => run({ type: "reject", reason }, () => setDialog(null))} pending={pending} />
-      <Dialog open={dialog === "delete"} onOpenChange={(o) => !o && setDialog(null)} title={`Excluir ${count} perfil(is)?`} description="Exclui permanentemente os perfis e todo o histórico (análises, mensagens, notas). Não pode ser desfeito. Para apenas tirar da lista, use “Rejeitar”.">
+      <Dialog open={dialog === "delete"} onOpenChange={(o) => !o && setDialog(null)} title={`Excluir ${count} perfil(is)?`} description="Exclui permanentemente os perfis e todo o histórico (análises, mensagens, notas). Não pode ser desfeito. Para apenas tirar da lista, use “Arquivar”.">
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setDialog(null)}>
             Cancelar
@@ -395,7 +395,7 @@ function CategorizeDialog({ open, onClose, count, onSubmit, pending }: { open: b
 function RejectDialog({ open, onClose, count, onSubmit, pending }: { open: boolean; onClose: () => void; count: number; onSubmit: (reason?: string) => void; pending: boolean }) {
   const [reason, setReason] = useState("");
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={`Rejeitar ${count} perfil(is)`} description="Saem da lista principal e do painel, mas ficam em “Rejeitados” e podem ser restaurados.">
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={`Arquivar ${count} perfil(is)`} description="Saem da lista principal e do painel, mas ficam em “Arquivados” e podem ser restaurados.">
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -411,7 +411,7 @@ function RejectDialog({ open, onClose, count, onSubmit, pending }: { open: boole
             Cancelar
           </Button>
           <Button type="submit" disabled={pending}>
-            Rejeitar
+            Arquivar
           </Button>
         </div>
       </form>

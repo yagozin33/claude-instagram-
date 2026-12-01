@@ -2,10 +2,7 @@
 
 /**
  * Pipeline global de prospecção, na ordem do funil (a ordem define "mais avançado").
- * Valores do banco preservados desde a Fase 1; os rótulos mudaram na Fase 6:
- *  new_profile → "Descoberto", message_generated → "Abordagem preparada",
- *  partnership_closed → "Convertido". `pending_analysis` é legado (exibido como
- *  "Descoberto", não é mais atribuído, continua no histórico).
+ * Valores do banco preservados desde a Fase 1. A interface agrupa em 6 etapas (ver SIMPLE_STATUSES).
  */
 export const INFLUENCER_STATUSES = [
   "new_profile",
@@ -24,26 +21,48 @@ export const INFLUENCER_STATUSES = [
 ] as const;
 export type InfluencerStatus = (typeof INFLUENCER_STATUSES)[number];
 
-/** Status que podem ser escolhidos na interface (sem o legado). */
-export const SELECTABLE_STATUSES = INFLUENCER_STATUSES.filter((s) => s !== "pending_analysis");
-/** Status legados exibidos/filtrados junto com outro. */
-export const LEGACY_STATUS_ALIASES: Partial<Record<InfluencerStatus, InfluencerStatus[]>> = { new_profile: ["pending_analysis"] };
+/**
+ * Etapa A (versão simplificada): a interface mostra só 6 etapas de prospecção.
+ * Os valores antigos continuam no banco e no histórico (nada é apagado) e são
+ * exibidos/filtrados dentro da etapa simples equivalente.
+ */
+export const SIMPLE_STATUSES = ["new_profile", "analyzed", "approved", "contacted", "replied", "rejected"] as const;
+export type SimpleStatus = (typeof SIMPLE_STATUSES)[number];
 
-export const STATUS_LABELS: Record<InfluencerStatus, string> = {
+export const STATUS_GROUP: Record<InfluencerStatus, SimpleStatus> = {
+  new_profile: "new_profile",
+  pending_analysis: "new_profile",
+  analyzed: "analyzed",
+  approved: "approved",
+  message_generated: "approved",
+  awaiting_send: "approved",
+  contacted: "contacted",
+  follow_up_required: "contacted",
+  replied: "replied",
+  interested: "replied",
+  not_interested: "replied",
+  partnership_closed: "replied",
+  rejected: "rejected",
+};
+
+/** Status que podem ser escolhidos na interface. */
+export const SELECTABLE_STATUSES: InfluencerStatus[] = [...SIMPLE_STATUSES];
+/** Valores do banco exibidos/filtrados junto com cada etapa simples. */
+export const LEGACY_STATUS_ALIASES: Partial<Record<InfluencerStatus, InfluencerStatus[]>> = Object.fromEntries(
+  SIMPLE_STATUSES.map((g) => [g, INFLUENCER_STATUSES.filter((s) => s !== g && STATUS_GROUP[s] === g)]),
+);
+
+const SIMPLE_LABELS: Record<SimpleStatus, string> = {
   new_profile: "Descoberto",
-  pending_analysis: "Descoberto",
   analyzed: "Analisado",
   approved: "Aprovado",
-  rejected: "Rejeitado",
-  message_generated: "Abordagem preparada",
-  awaiting_send: "Aguardando envio",
   contacted: "Contatado",
-  follow_up_required: "Follow-up necessário",
   replied: "Respondeu",
-  interested: "Interessado",
-  not_interested: "Não interessado",
-  partnership_closed: "Convertido",
+  rejected: "Descartado",
 };
+
+/** Rótulo exibido: sempre o da etapa simples. */
+export const STATUS_LABELS = Object.fromEntries(INFLUENCER_STATUSES.map((s) => [s, SIMPLE_LABELS[STATUS_GROUP[s]]])) as Record<InfluencerStatus, string>;
 
 export const NICHES = [
   "lifestyle",

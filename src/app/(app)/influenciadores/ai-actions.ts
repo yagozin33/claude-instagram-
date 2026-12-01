@@ -89,7 +89,7 @@ export async function setAiBudgetAction(value: string): Promise<Result> {
     if (n != null && (!Number.isFinite(n) || n <= 0 || n > 100_000)) return { ok: false, error: "Informe um valor maior que zero (até US$ 100.000) ou deixe vazio para remover." };
     await setAiBudget(getDb(), n == null ? null : Math.round(n * 100) / 100, actor.id);
     revalidatePath("/configuracoes");
-    revalidatePath("/campanhas");
+    revalidatePath("/prospeccoes");
     return { ok: true, message: n == null ? "Teto removido. Se existir AI_MONTHLY_BUDGET_USD no servidor, ele volta a valer." : `Teto mensal definido: US$ ${n.toFixed(2)}.` };
   } catch (err) {
     return fail(err);

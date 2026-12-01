@@ -77,7 +77,7 @@ export async function getIntegrationStatuses(db: Database): Promise<IntegrationS
     {
       key: "database",
       name: "Banco de dados (PostgreSQL / Supabase)",
-      purpose: "Armazena perfis, análises, mensagens, campanhas e histórico",
+      purpose: "Armazena perfis, análises, mensagens, prospecções e histórico",
       label: "Ativo",
       tone: "success",
       detail: "Verificado a cada carregamento desta página.",
@@ -114,15 +114,17 @@ export async function getIntegrationStatuses(db: Database): Promise<IntegrationS
 }
 
 export const ROADMAP = [
-  { phase: 0, title: "Fundação e interface", description: "Projeto, design system, layout, configuração e logs", status: "done" },
-  { phase: 1, title: "Banco de dados e segurança", description: "Schema, migrations, RLS, deduplicação, acesso do administrador", status: "done" },
-  { phase: 2, title: "Painel e análises", description: "KPIs, funil, atividade, desempenho por estilo de mensagem", status: "done" },
-  { phase: 3, title: "Influenciadores e importação CSV", description: "Tabela, cadastro manual, CSV, filtros, ações em massa, exportação", status: "done" },
-  { phase: 4, title: "Descoberta por hashtag", description: "Meta Graph API, sessões com fila, cota, pausar/retomar", status: "done" },
-  { phase: 5, title: "Análise e score com IA", description: "Score 0–100, categoria, justificativa, ranking de prioridade", status: "done" },
-  { phase: 6, title: "Prospecção inteligente", description: "Campanhas em segundo plano (6.0–6.3 ✓), atividade e orçamento de IA, seleção manual, seus modelos de mensagem, personalização, contatos", status: "next" },
-  { phase: 7, title: "CRM e campanhas", description: "Perfil individual, status, histórico, notas, campanhas", status: "pending" },
-  { phase: 8, title: "Relatórios avançados", description: "Relatórios por campanha, aprendizado por estilo, exportações", status: "pending" },
+  { phase: "0", title: "Fundação e interface", description: "Projeto, design system, layout, configuração e logs", status: "done" },
+  { phase: "1", title: "Banco de dados e segurança", description: "Schema, migrations, RLS, deduplicação, acesso do administrador", status: "done" },
+  { phase: "2", title: "Painel e análises", description: "KPIs, funil, atividade, desempenho por estilo de mensagem", status: "done" },
+  { phase: "3", title: "Influenciadores e importação CSV", description: "Tabela, cadastro manual, CSV, filtros, ações em massa, exportação", status: "done" },
+  { phase: "4", title: "Descoberta por hashtag", description: "Meta Graph API, sessões com fila, cota, pausar/retomar", status: "done" },
+  { phase: "5", title: "Análise e score com IA", description: "Score 0–100, categoria, justificativa, ranking de prioridade", status: "done" },
+  { phase: "6", title: "Prospecção em segundo plano", description: "Prospecções por hashtag, qualificação, país com evidência, atividade, teto de IA", status: "done" },
+  { phase: "A", title: "Versão simplificada", description: "Prospecções, 6 etapas de status, critérios diretos, abas de resultado", status: "done" },
+  { phase: "B", title: "Seus modelos de mensagem", description: "Vários modelos por estilo (profissional, casual, estratégico) e idioma", status: "next" },
+  { phase: "C", title: "Personalização com IA", description: "Preenche os seus modelos com dados reais do perfil, sem inventar", status: "pending" },
+  { phase: "D", title: "Revisão e contato", description: "Revisar, aprovar, copiar, marcar como enviado, aviso de contato duplicado", status: "pending" },
 ] as const;
 
 /** Adiado para versão futura: login multiusuário (Supabase Auth) e convites de equipe. */

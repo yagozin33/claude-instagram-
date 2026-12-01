@@ -22,13 +22,12 @@ const ACTIVE_SESSION = ["draft", "queued", "running", "paused"] as const;
 
 export type StartChecks = { metaConnected: boolean };
 
-/** Inicia a campanha — SOMENTE por ação explícita do usuário. */
+/** Inicia a prospecção — SOMENTE por ação explícita do usuário. */
 export async function startCampaign(db: Database, id: string, checks: StartChecks, actorId: string | null = null) {
   const [c] = await db.select().from(campaigns).where(eq(campaigns.id, id));
-  if (!c) throw new Error("Campanha não encontrada.");
+  if (!c) throw new Error("Prospecção não encontrada.");
   if (!checks.metaConnected) throw new CampaignStartError("Conecte a conta profissional do Instagram em Configurações antes de iniciar.");
-  if (!c.hashtags.length) throw new CampaignStartError("A campanha não tem hashtags.");
-  if (c.targetCount == null) throw new CampaignStartError("Defina a meta de perfis qualificados antes de iniciar.");
+  if (!c.hashtags.length) throw new CampaignStartError("A prospecção não tem hashtags.");
   const row = await transitionCampaign(db, id, "start", actorId);
   await db.update(campaigns).set({ nextRunAt: new Date(), waitingReason: null }).where(eq(campaigns.id, id));
   return row;
@@ -71,14 +70,14 @@ async function forEachSession(db: Database, campaignId: string, statuses: (typeo
   for (const r of rows) await fn(r.id);
 }
 
-/** Encerra sessões e análises pendentes da campanha (progresso e resultados ficam salvos). */
+/** Encerra sessões e análises pendentes da prospecção (progresso e resultados ficam salvos). */
 async function stopEverything(db: Database, id: string) {
   await forEachSession(db, id, ["draft", "queued", "running", "paused", "failed"], (s) => changeSessionState(db, s, "cancel"));
   await unqueueAnalyses(db, id);
   await db.update(campaigns).set({ nextRunAt: null, leaseUntil: null, waitingReason: null }).where(eq(campaigns.id, id));
 }
 
-/** Tira da fila de IA os perfis desta campanha que nenhuma OUTRA campanha em execução precisa. */
+/** Tira da fila de IA os perfis desta prospecção que nenhuma OUTRA prospecção em execução precisa. */
 async function unqueueAnalyses(db: Database, campaignId: string) {
   await db.execute(sql`
     UPDATE influencers i SET analysis_requested_at = NULL
@@ -92,7 +91,7 @@ async function unqueueAnalyses(db: Database, campaignId: string) {
 
 // ─── Worker ────────────────────────────────────────────────────────────────
 
-/** Reserva a próxima campanha EM EXECUÇÃO e pronta (SKIP LOCKED + lease: seguro com vários workers). */
+/** Reserva a próxima prospecção EM EXECUÇÃO e pronta (SKIP LOCKED + lease: seguro com vários workers). */
 export async function claimNextCampaign(db: Database, now = new Date()): Promise<Campaign | null> {
   const nowIso = now.toISOString();
   const rows = await db.execute<{ id: string }>(sql`
@@ -126,7 +125,7 @@ export type CampaignStepResult = {
 
 export type CampaignStepDeps = { aiConfigured: boolean; now?: Date };
 
-/** Mapeia os filtros da campanha para os filtros REAIS aplicados já na descoberta (Fase 4). */
+/** Mapeia os filtros da prospecção para os filtros REAIS aplicados já na descoberta (Fase 4). */
 function sessionFiltersFor(fv: FilterValues, opts: { includeTop: boolean }) {
   return {
     minFollowers: fv.followers?.min,
@@ -142,7 +141,7 @@ function sessionFiltersFor(fv: FilterValues, opts: { includeTop: boolean }) {
 
 /**
  * Um passo de orquestração (idempotente — pode ser repetido após falhas):
- *  1. vincula à campanha os perfis encontrados pelas sessões dela (sem duplicar);
+ *  1. vincula à prospecção os perfis encontrados pelas sessões dela (sem duplicar);
  *  2. coloca na fila de IA os vinculados ainda sem análise;
  *  3. reavalia a qualificação pelos filtros (indisponível → "a confirmar");
  *  4. conclui ao atingir a meta; senão continua/relê/esgota.
@@ -153,11 +152,11 @@ export async function runCampaignStep(db: Database, claimed: Campaign, deps: Cam
   const [c] = await db.select().from(campaigns).where(eq(campaigns.id, claimed.id));
   if (!c || c.status !== "running") {
     await db.update(campaigns).set({ leaseUntil: null }).where(eq(campaigns.id, claimed.id));
-    return { campaignId: claimed.id, action: "waiting", linked: 0, qualified: 0, detail: "campanha não está em execução" };
+    return { campaignId: claimed.id, action: "waiting", linked: 0, qualified: 0, detail: "prospecção não está em execução" };
   }
   const fv = readFilterValues(c.filters);
 
-  // 1. Vincular resultados das sessões desta campanha (perfis rejeitados/arquivados e demo ficam de fora).
+  // 1. Vincular resultados das sessões desta prospecção (perfis rejeitados/arquivados e demo ficam de fora).
   await db.execute(sql`
     INSERT INTO campaign_influencers (campaign_id, influencer_id, source_session_id, source_hashtag_id, added_at)
     SELECT DISTINCT ON (sr.influencer_id) s.campaign_id, sr.influencer_id, sr.session_id, sr.hashtag_id, sr.found_at
@@ -222,7 +221,7 @@ export async function runCampaignStep(db: Database, claimed: Campaign, deps: Cam
   }
   const base = { campaignId: c.id, linked: links.length, qualified };
 
-  // 4a. Meta atingida → concluir e parar buscas/análises desta campanha.
+  // 4a. Meta atingida → concluir e parar buscas/análises desta prospecção.
   if (c.targetCount != null && qualified >= c.targetCount) {
     await transitionCampaign(db, c.id, "complete", null, `Meta atingida: ${qualified} perfis qualificados.`);
     await stopEverything(db, c.id);
@@ -230,7 +229,7 @@ export async function runCampaignStep(db: Database, claimed: Campaign, deps: Cam
     return { ...base, action: "completed" };
   }
 
-  // 4b. Situação das sessões da campanha.
+  // 4b. Situação das sessões da prospecção.
   const sessions = await db.select().from(searchSessions).where(eq(searchSessions.campaignId, c.id)).orderBy(searchSessions.createdAt);
   const active = sessions.find((s) => (ACTIVE_SESSION as readonly string[]).includes(s.status));
   const failed = sessions.at(-1)?.status === "failed" ? sessions.at(-1) : undefined;
@@ -294,7 +293,7 @@ export async function runCampaignStep(db: Database, claimed: Campaign, deps: Cam
     return { ...base, action: "waiting", detail: "releitura agendada" };
   }
 
-  await transitionCampaign(db, c.id, "exhaust", null, `Fontes esgotadas com ${qualified} de ${c.targetCount} perfis qualificados. Adicione hashtags ou configure a releitura de posts recentes e inicie uma nova campanha.`);
+  await transitionCampaign(db, c.id, "exhaust", null, `Hashtags esgotadas com ${qualified}${c.targetCount != null ? ` de ${c.targetCount}` : ""} perfis qualificados. Para continuar, use “Reabrir prospecção” com hashtags novas ou releitura de posts recentes.`);
   await db.update(campaigns).set({ nextRunAt: null, leaseUntil: null }).where(eq(campaigns.id, c.id));
   return { ...base, action: "exhausted" };
 }
@@ -314,25 +313,27 @@ export async function runCampaignTick(db: Database, deps: CampaignStepDeps) {
 
 // ─── Reabrir (Fase 6.3) ────────────────────────────────────────────────────
 
-export type ReopenInput = { targetCount: number; addHashtags?: string[]; recentRescanHours?: number | null };
+export type ReopenInput = { targetCount?: number | null; addHashtags?: string[]; recentRescanHours?: number | null };
 
 /**
- * Reabre uma campanha concluída/esgotada, SOMENTE por confirmação do usuário.
+ * Reabre uma prospecção concluída/esgotada, SOMENTE por confirmação do usuário.
  * - preserva histórico, sessões, vínculos e decisões (nada é apagado);
  * - perfis já vinculados não são duplicados e análises válidas não são refeitas;
  * - meta atingida exige NOVA meta maior que os qualificados atuais;
- * - campanha esgotada exige hashtags novas ou releitura configurada (senão esgotaria de novo).
+ * - prospecção esgotada exige hashtags novas ou releitura configurada (senão esgotaria de novo).
  */
 export async function reopenCampaign(db: Database, id: string, input: ReopenInput, checks: StartChecks, actorId: string | null = null) {
   if (!checks.metaConnected) throw new CampaignStartError("Conecte a conta profissional do Instagram em Configurações antes de reabrir.");
   const [c] = await db.select().from(campaigns).where(eq(campaigns.id, id));
-  if (!c) throw new CampaignStateError("Campanha não encontrada.");
-  if (c.status !== "completed" && c.status !== "exhausted") throw new CampaignStateError("Só campanhas concluídas ou esgotadas podem ser reabertas.");
+  if (!c) throw new CampaignStateError("Prospecção não encontrada.");
+  if (c.status !== "completed" && c.status !== "exhausted") throw new CampaignStateError("Só prospecções concluídas ou esgotadas podem ser reabertas.");
 
   const [{ n: qualified }] = await db.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM campaign_influencers WHERE campaign_id = ${id} AND qualified`);
-  const target = Number(input.targetCount);
-  if (!Number.isInteger(target) || target < 1 || target > 100_000) throw new CampaignStartError("Informe uma meta válida (número inteiro).");
-  if (target <= qualified)
+  // Meta opcional na reabertura de prospecção esgotada; obrigatória (e maior) quando a meta anterior foi atingida.
+  const target = input.targetCount == null || (input.targetCount as unknown) === "" ? null : Number(input.targetCount);
+  if (target == null && c.status === "completed") throw new CampaignStartError("A meta anterior foi atingida: defina uma nova meta para reabrir.");
+  if (target != null && (!Number.isInteger(target) || target < 1 || target > 100_000)) throw new CampaignStartError("Informe uma meta válida (número inteiro).");
+  if (target != null && target <= qualified)
     throw new CampaignStartError(`A nova meta precisa ser maior que os ${qualified} perfis já qualificados${c.status === "completed" ? " (a meta anterior já foi atingida)" : ""}.`);
 
   const added = [...new Set((input.addHashtags ?? []).map(normalizeHashtag).filter(Boolean))];
@@ -342,7 +343,7 @@ export async function reopenCampaign(db: Database, id: string, input: ReopenInpu
   const rescan = input.recentRescanHours === undefined ? c.recentRescanHours : input.recentRescanHours;
   if (rescan != null && (!Number.isInteger(rescan) || rescan < 1 || rescan > 168)) throw new CampaignStartError("Intervalo de releitura inválido (1 a 168 horas).");
   if (c.status === "exhausted" && newTags.length === 0 && !rescan)
-    throw new CampaignStartError("A campanha esgotou as fontes atuais: adicione hashtags novas ou configure a releitura de posts recentes para reabrir.");
+    throw new CampaignStartError("A prospecção esgotou as fontes atuais: adicione hashtags novas ou configure a releitura de posts recentes para reabrir.");
 
   await db.update(campaigns).set({ targetCount: target, hashtags: [...c.hashtags, ...newTags], recentRescanHours: rescan ?? null }).where(eq(campaigns.id, id));
   const row = await transitionCampaign(db, id, "reopen", actorId, "Reaberta por você");

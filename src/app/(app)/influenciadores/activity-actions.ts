@@ -47,7 +47,7 @@ export async function requestActivityRefreshAction(target: { ids: string[] } | {
     const n = await requestActivityRefresh(db, ids);
     revalidatePath("/influenciadores");
     for (const id of "ids" in target && target.ids.length === 1 ? target.ids : []) revalidatePath(`/influenciadores/${id}`);
-    return { ok: true, message: n ? `${n} perfil(is) na fila de verificação. A atualização roda em segundo plano, sem custo de IA.` : "Nenhum perfil elegível (rejeitados e exemplos ficam de fora)." };
+    return { ok: true, message: n ? `${n} perfil(is) na fila de verificação. A atualização roda em segundo plano, sem custo de IA.` : "Nenhum perfil elegível (arquivados e exemplos ficam de fora)." };
   } catch (err) {
     return fail(err);
   }

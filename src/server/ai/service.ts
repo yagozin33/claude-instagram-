@@ -330,7 +330,7 @@ export async function processAnalysisQueue(db: Database, analyzer: ProfileAnalyz
   } catch (err) {
     if (err instanceof BudgetExceededError) {
       // Teto atingido: o perfil continua na fila (sem marcar erro no perfil) e volta a ser tentado em 1 h.
-      // O bloqueio fica visível em Configurações e nas campanhas (getBudgetStatus).
+      // O bloqueio fica visível em Configurações e nas prospecções (getBudgetStatus).
       await db.update(influencers).set({ analysisRequestedAt: new Date(now.getTime() + 60 * 60_000) }).where(eq(influencers.id, id));
       return { id, status: "failed" as const, kind: "budget", message: err.message, retryable: true };
     }

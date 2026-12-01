@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDb } from "@/db";
 import { summarizeFilters } from "@/lib/campaigns/filter-registry";
-import { formatDateTime, formatNumber } from "@/lib/utils";
-import { averageAnalysisCost, campaignHistory, canTransition, getCampaign, getCampaignProgress } from "@/server/campaigns/service";
+import { formatDateTime, formatNumber, formatPercent } from "@/lib/utils";
+import { averageAnalysisCost, campaignHistory, canTransition, getCampaign, getCampaignProgress, PROFILE_TABS, type ProfileTab } from "@/server/campaigns/service";
+import { StatusBadge } from "@/components/influencers/badges";
 import { AutoRefresh } from "@/components/discovery/auto-refresh";
 import { CampaignControls, type StartPreview } from "@/components/campaigns/campaign-controls";
 import { Badge } from "@/components/ui/badge";
@@ -19,22 +20,22 @@ import { getQuotaUsage } from "@/server/discovery/quota";
 import { getMetaStatus } from "@/server/meta/connection";
 import { env } from "@/lib/env";
 import { FILTERS, type FilterKey } from "@/lib/campaigns/filter-registry";
-import { ACTIVITY_LABELS } from "@/lib/domain/labels";
+import { ACTIVITY_LABELS, type InfluencerStatus } from "@/lib/domain/labels";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Campanha" };
+export const metadata = { title: "Prospecção" };
 
 const ACTION_LABELS: Record<string, string> = {
-  "campaign.created": "Campanha criada (rascunho)",
+  "campaign.created": "Prospecção criada",
   "campaign.updated": "Configuração editada",
-  "campaign.cancel": "Campanha cancelada",
-  "campaign.start": "Campanha iniciada",
-  "campaign.pause": "Campanha pausada",
-  "campaign.resume": "Campanha retomada",
+  "campaign.cancel": "Prospecção cancelada",
+  "campaign.start": "Prospecção iniciada",
+  "campaign.pause": "Prospecção pausada",
+  "campaign.resume": "Prospecção retomada",
   "campaign.complete": "Meta atingida",
-  "campaign.exhaust": "Fontes esgotadas",
-  "campaign.cancelled": "Campanha cancelada",
-  "campaign.reopen": "Campanha reaberta",
+  "campaign.exhaust": "Hashtags esgotadas",
+  "campaign.cancelled": "Prospecção cancelada",
+  "campaign.reopen": "Prospecção reaberta",
   "campaign.reopen_details": "Reabertura: nova meta e fontes",
 };
 const FIELD_LABELS: Record<string, string> = {
@@ -51,14 +52,16 @@ function reopenSummary(m: Record<string, unknown> | null | undefined) {
   return parts.join(" · ");
 }
 
-export default async function CampaignPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ editar?: string }> }) {
+export default async function CampaignPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ editar?: string; aba?: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const db = getDb();
   const c = await getCampaign(db, id);
   if (!c) notFound();
-  const editing = (await searchParams).editar === "1" && c.editable;
-  const [history, progress, meta, avg, spend] = await Promise.all([campaignHistory(db, id), getCampaignProgress(db, id), getMetaStatus(db), averageAnalysisCost(db), getBudgetStatus(db)]);
+  const sp = await searchParams;
+  const editing = sp.editar === "1" && c.editable;
+  const tab: ProfileTab = sp.aba && sp.aba in PROFILE_TABS ? (sp.aba as ProfileTab) : "qualificados";
+  const [history, progress, meta, avg, spend] = await Promise.all([campaignHistory(db, id), getCampaignProgress(db, id, tab), getMetaStatus(db), averageAnalysisCost(db), getBudgetStatus(db)]);
   const quota = meta.state === "connected" ? await getQuotaUsage(db, meta.igUserId) : null;
   const preview: StartPreview = {
     metaConnected: meta.state === "connected",
@@ -98,10 +101,10 @@ export default async function CampaignPage({ params, searchParams }: { params: P
     };
     return (
       <div className="space-y-6">
-        <Link href={`/campanhas/${c.id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <Link href={`/prospeccoes/${c.id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" /> {c.name}
         </Link>
-        <PageHeader title="Editar campanha" description="Salvar não inicia nem altera o estado da campanha." />
+        <PageHeader title="Editar prospecção" description="Salvar não inicia nem altera o estado da prospecção." />
         <CampaignForm campaignId={c.id} initial={initial} />
       </div>
     );
@@ -109,8 +112,8 @@ export default async function CampaignPage({ params, searchParams }: { params: P
 
   return (
     <div className="space-y-6">
-      <Link href="/campanhas" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Campanhas
+      <Link href="/prospeccoes" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" /> Prospecções
       </Link>
       <PageHeader
         title={c.name}
@@ -125,7 +128,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
             <CampaignControls id={c.id} status={c.status} preview={preview} />
             {c.editable && (
               <Button asChild variant="secondary" size="sm">
-                <Link href={`/campanhas/${c.id}?editar=1`}>
+                <Link href={`/prospeccoes/${c.id}?editar=1`}>
                   <Pencil /> Editar configuração
                 </Link>
               </Button>
@@ -139,7 +142,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
       {(c.status === "draft" || c.status === "active") && (
         <p className="flex items-start gap-2 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0" />
-          Rascunho: a campanha não está buscando perfis. Ela só começa quando você clicar em “Iniciar campanha”.
+          Não iniciada: a prospecção ainda não está buscando perfis. Ela só começa quando você clicar em “Iniciar prospecção”.
         </p>
       )}
       {running && (
@@ -163,13 +166,10 @@ export default async function CampaignPage({ params, searchParams }: { params: P
         </div>
       )}
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-6" aria-label="Resumo">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Resumo">
         {[
-          ["Encontrados", formatNumber(progress.counts.linked)],
+          ["Perfis encontrados", formatNumber(progress.counts.linked)],
           ["Aguardando análise", formatNumber(progress.counts.pending_analysis)],
-          ["Qualificados", formatNumber(progress.counts.qualified)],
-          ["A confirmar", formatNumber(progress.counts.to_confirm)],
-          ["Não atendem", formatNumber(progress.counts.not_qualified)],
           ["Custo de IA (estim.)", `US$ ${progress.ai.cost.toFixed(2)}`],
         ].map(([l, v]) => (
           <Card key={l}>
@@ -183,22 +183,46 @@ export default async function CampaignPage({ params, searchParams }: { params: P
 
       <Card>
         <CardHeader>
-          <CardTitle>Perfis da campanha</CardTitle>
-          <CardDescription>Qualificação automática pelos filtros. A seleção (aprovar/rejeitar) chega na Etapa 6.4 e será sempre sua.</CardDescription>
+          <CardTitle>Perfis analisados</CardTitle>
+          <CardDescription>Separados pelos seus critérios. Abra o perfil para ver a análise completa.</CardDescription>
+          <nav aria-label="Resultado da análise" className="flex flex-wrap gap-1 pt-2">
+            {(
+              [
+                ["qualificados", "Qualificados", progress.counts.qualified],
+                ["confirmar", "A confirmar", progress.counts.to_confirm],
+                ["nao", "Não qualificados", progress.counts.not_qualified],
+                ["aguardando", "Aguardando análise", progress.counts.pending_analysis],
+              ] as const
+            ).map(([k, label, n]) => (
+              <Link
+                key={k}
+                href={`/prospeccoes/${c.id}?aba=${k}`}
+                scroll={false}
+                aria-current={tab === k ? "page" : undefined}
+                className={`rounded-full border px-3 py-1 text-sm ${tab === k ? "border-primary bg-primary-soft text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
+              >
+                {label} <span className="tabular-nums">({formatNumber(n)})</span>
+              </Link>
+            ))}
+          </nav>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           {progress.profiles.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{running ? "Buscando… os perfis aparecem aqui conforme são encontrados." : "Nenhum perfil vinculado ainda."}</p>
+            <p className="text-sm text-muted-foreground">
+              {progress.counts.linked === 0 ? (running ? "Buscando… os perfis aparecem aqui conforme são encontrados e analisados." : "Nenhum perfil encontrado ainda.") : "Nenhum perfil nesta aba."}
+            </p>
           ) : (
             <table className="w-full min-w-[640px] text-sm">
               <thead className="text-xs text-muted-foreground">
                 <tr className="border-b border-border">
                   <th className="pb-2 text-left font-medium">Perfil</th>
                   <th className="pb-2 text-right font-medium">Seguidores</th>
+                  <th className="pb-2 text-right font-medium">Engajamento</th>
                   <th className="pb-2 text-right font-medium">Score</th>
                   <th className="pb-2 pl-4 text-left font-medium">Qualificação</th>
                   <th className="pb-2 text-left font-medium">Atividade</th>
                   <th className="pb-2 text-left font-medium">Origem</th>
+                  <th className="pb-2 text-left font-medium">Etapa</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -210,12 +234,16 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                       </Link>
                     </td>
                     <td className="py-2 text-right tabular-nums">{p.followers_count != null ? formatNumber(p.followers_count) : "—"}</td>
+                    <td className="py-2 text-right tabular-nums">{p.engagement_rate != null ? formatPercent(p.engagement_rate) : "—"}</td>
                     <td className="py-2 text-right tabular-nums">{p.potential_score ?? "—"}</td>
                     <td className="py-2 pl-4">
                       <QualificationBadge q={p.qualification} detail={p.qualification_detail} />
                     </td>
                     <td className="py-2 text-xs">{p.activity_status ? ACTIVITY_LABELS[p.activity_status] : <span className="text-muted-foreground">—</span>}</td>
                     <td className="py-2 text-xs text-muted-foreground">{p.hashtag ? `#${p.hashtag}` : "—"}</td>
+                    <td className="py-2">
+                      <StatusBadge status={p.status as InfluencerStatus} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -251,24 +279,20 @@ export default async function CampaignPage({ params, searchParams }: { params: P
             </div>
             <dl className="grid gap-2 sm:grid-cols-2">
               <div>
-                <dt className="text-xs text-muted-foreground">Limite diário de contatos</dt>
-                <dd>{c.dailyContactLimit != null ? formatNumber(c.dailyContactLimit) : "Não definido"}</dd>
+                <dt className="text-xs text-muted-foreground">Meta de qualificados</dt>
+                <dd>{c.targetCount != null ? formatNumber(c.targetCount) : "Sem meta (até esgotar as hashtags)"}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Releitura de posts recentes</dt>
                 <dd>{c.recentRescanHours != null ? `a cada ${c.recentRescanHours} h` : "Não reler"}</dd>
               </div>
             </dl>
-            <div>
-              <p className="mb-1 text-xs font-medium text-muted-foreground">Diretrizes de comunicação</p>
-              <p className="whitespace-pre-wrap">{c.communicationGuidelines || "Não definidas"}</p>
-            </div>
           </CardContent>
         </Card>
         <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Buscas desta campanha</CardTitle>
+            <CardTitle>Buscas desta prospecção</CardTitle>
           </CardHeader>
           <CardContent>
             {progress.sessions.length === 0 ? (

@@ -3,7 +3,7 @@
 import { Ban } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { cancelCampaignAction } from "@/app/(app)/campanhas/actions";
+import { cancelCampaignAction } from "@/app/(app)/prospeccoes/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
@@ -18,9 +18,9 @@ export function CancelCampaignButton({ id }: { id: string }) {
   return (
     <>
       <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => setOpen(true)}>
-        <Ban /> Cancelar campanha
+        <Ban /> Cancelar prospecção
       </Button>
-      <Dialog open={open} onOpenChange={setOpen} title="Cancelar campanha?" description="A campanha fica somente leitura. Perfis, decisões e histórico já registrados são mantidos.">
+      <Dialog open={open} onOpenChange={setOpen} title="Cancelar prospecção?" description="A prospecção fica somente leitura. Perfis, decisões e histórico já registrados são mantidos.">
         <form
           className="space-y-4"
           onSubmit={(e) => {
@@ -42,7 +42,7 @@ export function CancelCampaignButton({ id }: { id: string }) {
               Voltar
             </Button>
             <Button type="submit" variant="danger" disabled={pending}>
-              Cancelar campanha
+              Cancelar prospecção
             </Button>
           </div>
         </form>

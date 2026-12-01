@@ -27,20 +27,20 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav aria-label="Navegação principal" className="flex flex-col gap-0.5">
       {NAV_ITEMS.map((item) => {
-        const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+        const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href) || (item.href === "/prospeccoes" && pathname.startsWith("/descoberta"));
         const Icon = item.icon;
-        if (item.comingInPhase) {
+        if (item.comingSoon) {
           return (
             <span
               key={item.href}
               aria-disabled="true"
-              title={`Disponível na Fase ${item.comingInPhase}`}
+              title="Em desenvolvimento"
               className="flex h-9 cursor-not-allowed items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground/60"
             >
               <Icon className="size-4" />
               <span className="flex-1">{item.label}</span>
               <span className="rounded-md bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide">
-                Fase {item.comingInPhase}
+                {item.comingSoon}
               </span>
             </span>
           );

@@ -24,7 +24,7 @@ export function startDiscoveryWorker(db: Database) {
     if (stopped) return;
     let delay = IDLE_MS;
     try {
-      // Campanhas iniciadas pelo usuário (orquestram sessões e qualificação).
+      // Prospecções iniciadas pelo usuário (orquestram sessões e qualificação).
       const c = await runCampaignTick(db, { aiConfigured: aiConfigured() });
       if (c) {
         log.info({ campaignId: c.campaignId, action: c.action, qualified: c.qualified, linked: c.linked }, "campaign step");

@@ -131,7 +131,7 @@ export async function deleteNoteAction(influencerId: string, noteId: string): Pr
 
 const ACTION_MESSAGES: Record<BulkAction["type"], (n: number) => string> = {
   approve: (n) => `${n} perfil(is) aprovado(s).`,
-  reject: (n) => `${n} perfil(is) rejeitado(s).`,
+  reject: (n) => `${n} perfil(is) arquivado(s).`,
   restore: (n) => `${n} perfil(is) restaurado(s).`,
   set_status: (n) => `Status alterado em ${n} perfil(is).`,
   categorize: (n) => `${n} perfil(is) categorizado(s).`,

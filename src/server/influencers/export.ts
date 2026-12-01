@@ -35,7 +35,7 @@ const COLUMNS: ExportColumn[] = [
   { header: "Origem", width: 22 },
   { header: "Dado de demonstração", width: 12 },
   { header: "Descoberto em", width: 20 },
-  { header: "Rejeitado em", width: 20 },
+  { header: "Arquivado em", width: 20 },
 ];
 
 const NOTES = [

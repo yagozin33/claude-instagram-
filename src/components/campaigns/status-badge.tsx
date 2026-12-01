@@ -1,8 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 
 export const CAMPAIGN_STATUS = {
-  draft: ["Rascunho", "neutral"],
-  running: ["Rodando", "primary"],
+  draft: ["Não iniciada", "neutral"],
+  running: ["Em andamento", "primary"],
   paused: ["Pausada", "warning"],
   completed: ["Concluída", "success"],
   exhausted: ["Esgotada", "info"],

@@ -60,7 +60,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         actions={
           s.campaignId ? (
             <Button asChild variant="secondary">
-              <Link href={`/campanhas/${s.campaignId}`}>Controlada pela campanha · abrir</Link>
+              <Link href={`/prospeccoes/${s.campaignId}`}>Controlada pela prospecção · abrir</Link>
             </Button>
           ) : (
             <SessionActions id={s.id} status={s.status} size="md" />

@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { CATEGORY_LABELS, SOURCE_LABELS, STATUS_LABELS, type InfluencerStatus } from "@/lib/domain/labels";
+import { CATEGORY_LABELS, SOURCE_LABELS, STATUS_GROUP, STATUS_LABELS, type InfluencerStatus } from "@/lib/domain/labels";
 import { cn } from "@/lib/utils";
 
 const STATUS_TONE: Record<InfluencerStatus, "neutral" | "info" | "primary" | "success" | "warning" | "danger"> = {
@@ -12,14 +12,14 @@ const STATUS_TONE: Record<InfluencerStatus, "neutral" | "info" | "primary" | "su
   awaiting_send: "warning",
   contacted: "primary",
   follow_up_required: "warning",
-  replied: "primary",
+  replied: "success",
   interested: "success",
   not_interested: "danger",
   partnership_closed: "success",
 };
 
 export function StatusBadge({ status }: { status: InfluencerStatus }) {
-  return <Badge tone={STATUS_TONE[status]}>{STATUS_LABELS[status]}</Badge>;
+  return <Badge tone={STATUS_TONE[STATUS_GROUP[status]]}>{STATUS_LABELS[status]}</Badge>;
 }
 
 export function SourceBadge({ source }: { source: keyof typeof SOURCE_LABELS }) {

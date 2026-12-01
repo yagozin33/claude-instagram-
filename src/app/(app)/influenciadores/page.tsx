@@ -38,7 +38,7 @@ export default async function InfluencersPage({ searchParams }: { searchParams: 
   const filters: FilterState = { ...f };
   const tabs = [
     { key: "ativos", label: "Ativos" },
-    { key: "rejeitados", label: "Rejeitados" },
+    { key: "rejeitados", label: "Arquivados" },
     { key: "todos", label: "Todos" },
   ] as const;
 

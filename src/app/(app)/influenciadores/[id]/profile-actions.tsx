@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, RefreshCw, Trash2, Undo2, XCircle } from "lucide-react";
+import { Loader2, RefreshCw, Trash2, Undo2, Archive } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { analyzeAction, bulkAction, setStatusAction } from "@/app/(app)/influenciadores/actions";
@@ -8,11 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { SELECTABLE_STATUSES, STATUS_LABELS, type InfluencerStatus } from "@/lib/domain/labels";
+import { SELECTABLE_STATUSES, STATUS_GROUP, STATUS_LABELS, type InfluencerStatus } from "@/lib/domain/labels";
 
 export function StatusSelect({ id, status }: { id: string; status: InfluencerStatus }) {
   // Status legado "pending_analysis" é exibido como "Descoberto".
-  const [value, setValue] = useState<InfluencerStatus>(status === "pending_analysis" ? "new_profile" : status);
+  const [value, setValue] = useState<InfluencerStatus>(STATUS_GROUP[status]);
   const [pending, start] = useTransition();
   const toast = useToast();
   const router = useRouter();
@@ -111,13 +111,13 @@ export function ArchiveDeleteActions({ id, archived }: { id: string; archived: b
         </Button>
       ) : (
         <Button variant="secondary" size="sm" onClick={() => setDialog("reject")}>
-          <XCircle /> Rejeitar
+          <Archive /> Arquivar
         </Button>
       )}
       <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => setDialog("delete")}>
         <Trash2 /> Excluir
       </Button>
-      <Dialog open={dialog === "reject"} onOpenChange={(o) => !o && setDialog(null)} title="Rejeitar perfil" description="Sai da lista principal e do painel; pode ser restaurado depois.">
+      <Dialog open={dialog === "reject"} onOpenChange={(o) => !o && setDialog(null)} title="Arquivar perfil" description="Sai da lista principal e do painel; pode ser restaurado depois.">
         <form
           className="space-y-4"
           onSubmit={(e) => {
@@ -133,7 +133,7 @@ export function ArchiveDeleteActions({ id, archived }: { id: string; archived: b
               Cancelar
             </Button>
             <Button type="submit" disabled={pending}>
-              Rejeitar
+              Arquivar
             </Button>
           </div>
         </form>

@@ -3,7 +3,7 @@
 import { Info, Loader2, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { createCampaignAction, updateCampaignAction } from "@/app/(app)/campanhas/actions";
+import { createCampaignAction, updateCampaignAction } from "@/app/(app)/prospeccoes/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/field";
@@ -42,6 +42,7 @@ export function CampaignForm({ campaignId, initial }: { campaignId?: string; ini
   const router = useRouter();
   const set = <K extends keyof CampaignFormValues>(k: K, val: CampaignFormValues[K]) => setV((x) => ({ ...x, [k]: val }));
   const num = (x: number | string | undefined) => (x === undefined ? "" : String(x));
+  const hasAdvanced = initial.targetCount !== "" || initial.recentRescanHours !== "" || initial.description !== "";
 
   const submit = () =>
     start(async () => {
@@ -52,6 +53,7 @@ export function CampaignForm({ campaignId, initial }: { campaignId?: string; ini
         targetCount: v.targetCount,
         hashtags: v.hashtags,
         filters: { followers: v.followers, engagement: v.engagement, niches: v.niches, countries: v.countries, languages: v.languages },
+        // Fora da versão simplificada: valores existentes são preservados (não apagados).
         dailyContactLimit: v.dailyContactLimit,
         communicationGuidelines: v.communicationGuidelines,
         recentRescanHours: v.recentRescanHours,
@@ -63,17 +65,9 @@ export function CampaignForm({ campaignId, initial }: { campaignId?: string; ini
         return;
       }
       toast("success", r.message);
-      if (!campaignId) router.push(`/campanhas/${r.id}`);
+      if (!campaignId) router.push(`/prospeccoes/${r.id}`);
       else router.refresh();
     });
-
-  const rangeInputs = (key: "followers" | "engagement", step: number, max?: number) => (
-    <div className="flex items-center gap-2">
-      <Input type="number" min={0} max={max} step={step} placeholder="Mín." aria-label={`${FILTERS[key].label} mínimo`} value={num(v[key].min)} onChange={(e) => set(key, { ...v[key], min: e.target.value })} aria-invalid={!!errors[`filters.${key}`]} />
-      <span className="text-muted-foreground">–</span>
-      <Input type="number" min={0} max={max} step={step} placeholder="Máx." aria-label={`${FILTERS[key].label} máximo`} value={num(v[key].max)} onChange={(e) => set(key, { ...v[key], max: e.target.value })} aria-invalid={!!errors[`filters.${key}`]} />
-    </div>
-  );
 
   return (
     <form
@@ -86,45 +80,42 @@ export function CampaignForm({ campaignId, initial }: { campaignId?: string; ini
     >
       <Card>
         <CardHeader>
-          <CardTitle>Campanha</CardTitle>
-          <CardDescription>A campanha é salva como rascunho e só começa quando você iniciar.</CardDescription>
+          <CardTitle>O que buscar</CardTitle>
+          <CardDescription>A prospecção usa sua conta do Instagram conectada para buscar perfis nestas hashtags. Ela é salva e só começa quando você clicar em “Iniciar”.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="space-y-4">
           <Field label="Nome *" htmlFor="c-name" error={errors.name}>
-            <Input id="c-name" value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: Lifestyle México" maxLength={120} aria-invalid={!!errors.name} />
+            <Input id="c-name" value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: Moda e beleza Brasil" maxLength={120} aria-invalid={!!errors.name} />
           </Field>
-          <Field label="Meta de perfis qualificados *" htmlFor="c-target" error={errors.targetCount} hint="Conta só perfis que passam em todos os filtros com a análise concluída.">
-            <Input id="c-target" type="number" min={1} step={1} value={num(v.targetCount)} onChange={(e) => set("targetCount", e.target.value)} aria-invalid={!!errors.targetCount} />
-          </Field>
-          <Field label="Descrição" htmlFor="c-desc" error={errors.description} className="sm:col-span-2">
-            <Textarea id="c-desc" value={v.description} onChange={(e) => set("description", e.target.value)} className="min-h-16" maxLength={1000} />
-          </Field>
+          <div className="space-y-2">
+            <label htmlFor="c-hashtags" className="text-sm font-medium">
+              Hashtags *
+            </label>
+            <TokenInput id="c-hashtags" values={v.hashtags} onChange={(x) => set("hashtags", x)} normalize={normalizeHashtag} render={(t) => `#${t}`} placeholder="#lifestyle #modafeminina #beleza" invalid={!!errors.hashtags} />
+            {errors.hashtags ? (
+              <p className="text-xs text-danger">{errors.hashtags}</p>
+            ) : (
+              <p className="text-xs text-muted-foreground">{v.hashtags.length} hashtag(s). Separe por espaço ou vírgula, ou cole uma lista. A Meta permite 30 hashtags diferentes a cada 7 dias por conta.</p>
+            )}
+          </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Busca</CardTitle>
-          <CardDescription>Hashtags usadas na descoberta. Digite, separe por espaço ou vírgula, ou cole uma lista.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <TokenInput id="c-hashtags" values={v.hashtags} onChange={(x) => set("hashtags", x)} normalize={normalizeHashtag} render={(t) => `#${t}`} placeholder="#lifestyle #fashion #beauty" invalid={!!errors.hashtags} />
-          {errors.hashtags ? <p className="text-xs text-danger">{errors.hashtags}</p> : <p className="text-xs text-muted-foreground">{v.hashtags.length} hashtag(s)</p>}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Filtros</CardTitle>
-          <CardDescription>Todos opcionais e combináveis. Nada é fixo: você define cada valor.</CardDescription>
+          <CardTitle>Critérios</CardTitle>
+          <CardDescription>Todos opcionais. Perfis sem o dado necessário para um critério ficam “a confirmar”, nunca são aprovados por suposição.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Seguidores" htmlFor="c-f-followers" error={errors["filters.followers"]} hint={FILTERS.followers.description}>
-              {rangeInputs("followers", 1000)}
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Seguidores mínimos" htmlFor="c-f-min" error={errors["filters.followers"]}>
+              <Input id="c-f-min" type="number" min={0} step={1000} placeholder="Ex.: 10000" aria-label="Seguidores mínimo" value={num(v.followers.min)} onChange={(e) => set("followers", { ...v.followers, min: e.target.value })} aria-invalid={!!errors["filters.followers"]} />
             </Field>
-            <Field label="Engajamento (%)" htmlFor="c-f-eng" error={errors["filters.engagement"]} hint={FILTERS.engagement.description}>
-              {rangeInputs("engagement", 0.1, 100)}
+            <Field label="Seguidores máximos" htmlFor="c-f-max">
+              <Input id="c-f-max" type="number" min={0} step={1000} placeholder="Ex.: 500000" aria-label="Seguidores máximo" value={num(v.followers.max)} onChange={(e) => set("followers", { ...v.followers, max: e.target.value })} aria-invalid={!!errors["filters.followers"]} />
+            </Field>
+            <Field label="Engajamento mínimo (%)" htmlFor="c-eng-min" error={errors["filters.engagement"]} hint="Calculado com curtidas e comentários dos posts públicos.">
+              <Input id="c-eng-min" type="number" min={0} max={100} step={0.1} placeholder="Ex.: 2" aria-label="Engajamento mínimo" value={num(v.engagement.min)} onChange={(e) => set("engagement", { ...v.engagement, min: e.target.value })} aria-invalid={!!errors["filters.engagement"]} />
             </Field>
           </div>
 
@@ -160,7 +151,7 @@ export function CampaignForm({ campaignId, initial }: { campaignId?: string; ini
               <p className="text-xs text-danger">{errors["filters.niches"]}</p>
             ) : (
               <p className="flex items-start gap-1 text-xs text-muted-foreground">
-                <Info className="mt-0.5 size-3 shrink-0" /> Nichos livres ficam salvos na campanha. A análise com IA classifica hoje os nichos sugeridos acima; perfis só com nicho livre aparecem como “a confirmar”.
+                <Info className="mt-0.5 size-3 shrink-0" /> A IA classifica os nichos sugeridos acima. Perfis que só combinam com um nicho livre ficam “a confirmar”.
               </p>
             )}
           </div>
@@ -168,46 +159,45 @@ export function CampaignForm({ campaignId, initial }: { campaignId?: string; ini
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <label htmlFor="c-countries" className="text-sm font-medium">
-                Países
+                País
               </label>
-              <TokenInput id="c-countries" values={v.countries} onChange={(x) => set("countries", x)} normalize={(s) => s.trim().toUpperCase()} render={(c) => `${countryLabel(c)} (${c})`} placeholder="Códigos ISO: MX, BR, AR…" invalid={!!errors["filters.countries"]} />
-              <p className={cn("text-xs", errors["filters.countries"] ? "text-danger" : "text-muted-foreground")}>{errors["filters.countries"] ?? FILTERS.countries.description}</p>
+              <TokenInput id="c-countries" values={v.countries} onChange={(x) => set("countries", x)} normalize={(s) => s.trim().toUpperCase()} render={(c) => `${countryLabel(c)} (${c})`} placeholder="Código do país. Ex.: BR" invalid={!!errors["filters.countries"]} />
+              <p className={cn("text-xs", errors["filters.countries"] ? "text-danger" : "text-muted-foreground")}>
+                {errors["filters.countries"] ?? "Só conta com evidência no perfil (bio, legendas ou informado por você). O idioma não define o país."}
+              </p>
             </div>
             <div className="space-y-2">
               <label htmlFor="c-languages" className="text-sm font-medium">
-                Idiomas
+                Idioma
               </label>
-              <TokenInput id="c-languages" values={v.languages} onChange={(x) => set("languages", x)} normalize={(s) => s.trim().toLowerCase()} render={(c) => `${languageLabel(c)} (${c})`} placeholder="Códigos ISO 639-1: es, pt, en…" invalid={!!errors["filters.languages"]} />
+              <TokenInput id="c-languages" values={v.languages} onChange={(x) => set("languages", x)} normalize={(s) => s.trim().toLowerCase()} render={(c) => `${languageLabel(c)} (${c})`} placeholder="Ex.: pt" invalid={!!errors["filters.languages"]} />
               <p className={cn("text-xs", errors["filters.languages"] ? "text-danger" : "text-muted-foreground")}>{errors["filters.languages"] ?? FILTERS.languages.description}</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Execução e contato</CardTitle>
-          <CardDescription>Campos opcionais. Nada aqui é preenchido automaticamente.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field label="Limite diário de contatos" htmlFor="c-limit" error={errors.dailyContactLimit} hint="Vazio = sem limite definido. Vale para os envios manuais desta campanha.">
-            <Input id="c-limit" type="number" min={1} step={1} value={num(v.dailyContactLimit)} onChange={(e) => set("dailyContactLimit", e.target.value)} aria-invalid={!!errors.dailyContactLimit} />
+      <details className="group rounded-xl border border-border bg-surface" open={hasAdvanced}>
+        <summary className="cursor-pointer px-5 py-4 text-sm font-medium">Mais opções</summary>
+        <div className="grid gap-4 px-5 pb-5 sm:grid-cols-2">
+          <Field label="Meta de perfis qualificados" htmlFor="c-target" error={errors.targetCount} hint="Opcional. Ao atingir, a busca para. Sem meta, roda até esgotar as hashtags.">
+            <Input id="c-target" type="number" min={1} step={1} value={num(v.targetCount)} onChange={(e) => set("targetCount", e.target.value)} aria-invalid={!!errors.targetCount} />
           </Field>
-          <Field label="Reler posts recentes a cada (horas)" htmlFor="c-rescan" error={errors.recentRescanHours} hint="Para buscas longas (ex.: durante a noite). Vazio = não reler. Usado a partir da Etapa 6.2.">
+          <Field label="Reler posts recentes a cada (horas)" htmlFor="c-rescan" error={errors.recentRescanHours} hint="Opcional. Para deixar a busca rodando por mais tempo (ex.: durante a noite).">
             <Input id="c-rescan" type="number" min={1} max={168} step={1} value={num(v.recentRescanHours)} onChange={(e) => set("recentRescanHours", e.target.value)} aria-invalid={!!errors.recentRescanHours} />
           </Field>
-          <Field label="Diretrizes de comunicação" htmlFor="c-guide" error={errors.communicationGuidelines} className="sm:col-span-2" hint="Seu tom e regras para as abordagens desta campanha (usado na personalização, Etapa 6.6).">
-            <Textarea id="c-guide" value={v.communicationGuidelines} onChange={(e) => set("communicationGuidelines", e.target.value)} maxLength={4000} />
+          <Field label="Anotações" htmlFor="c-desc" error={errors.description} className="sm:col-span-2">
+            <Textarea id="c-desc" value={v.description} onChange={(e) => set("description", e.target.value)} className="min-h-16" maxLength={1000} />
           </Field>
-        </CardContent>
-      </Card>
+        </div>
+      </details>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-        <Button type="button" variant="ghost" onClick={() => router.push(campaignId ? `/campanhas/${campaignId}` : "/campanhas")}>
+        <Button type="button" variant="ghost" onClick={() => router.push(campaignId ? `/prospeccoes/${campaignId}` : "/prospeccoes")}>
           Cancelar
         </Button>
         <Button type="submit" disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" /> : <Save />} {campaignId ? "Salvar configuração" : "Criar campanha (rascunho)"}
+          {pending ? <Loader2 className="animate-spin" /> : <Save />} {campaignId ? "Salvar" : "Salvar prospecção"}
         </Button>
       </div>
     </form>

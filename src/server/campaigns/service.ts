@@ -9,7 +9,7 @@ export const MAX_CAMPAIGN_HASHTAGS = 200;
 
 export type CampaignStatus = (typeof campaigns.$inferSelect)["status"];
 
-/** Configuração editável apenas antes de rodar ou com a campanha pausada ("active" = legado da Fase 1). */
+/** Configuração editável apenas antes de rodar ou com a prospecção pausada ("active" = legado da Fase 1). */
 export const EDITABLE_STATUSES: CampaignStatus[] = ["draft", "paused", "active"];
 
 /**
@@ -50,12 +50,10 @@ const optInt = (min: number, max: number, msg: string) =>
   z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int(msg).min(min, msg).max(max, msg).nullable());
 
 const baseSchema = z.object({
-  name: z.string().trim().min(1, "Dê um nome à campanha.").max(120, "Máximo de 120 caracteres."),
+  name: z.string().trim().min(1, "Dê um nome à prospecção.").max(120, "Máximo de 120 caracteres."),
   description: z.preprocess((v) => (typeof v === "string" ? v.trim() || null : v ?? null), z.string().max(1000, "Máximo de 1000 caracteres.").nullable()),
-  targetCount: z.preprocess(
-    (v) => (v === "" || v == null ? undefined : Number(v)),
-    z.number({ error: "Informe quantos perfis qualificados você quer." }).int("Use um número inteiro.").min(1, "A meta precisa ser de pelo menos 1 perfil.").max(100_000, "Meta máxima: 100.000 perfis."),
-  ),
+  // Opcional: sem meta, a prospecção roda até esgotar as hashtags (ou segue relendo, se configurado).
+  targetCount: optInt(1, 100_000, "Meta inválida: use um número inteiro entre 1 e 100.000."),
   hashtags: z.array(z.string()),
   filters: z.record(z.string(), z.unknown()).default({}),
   dailyContactLimit: optInt(1, 10_000, "Limite diário inválido (1 a 10.000)."),
@@ -117,9 +115,9 @@ export async function updateCampaign(db: Database, id: string, input: CampaignIn
   const d = validateCampaignInput(input);
   return db.transaction(async (tx) => {
     const [cur] = await tx.select().from(campaigns).where(eq(campaigns.id, id)).for("update");
-    if (!cur) throw new CampaignStateError("Campanha não encontrada.");
+    if (!cur) throw new CampaignStateError("Prospecção não encontrada.");
     if (!EDITABLE_STATUSES.includes(cur.status))
-      throw new CampaignStateError("A configuração só pode ser editada com a campanha em rascunho ou pausada.");
+      throw new CampaignStateError("A configuração só pode ser editada antes de iniciar ou com a prospecção pausada.");
     const [row] = await tx
       .update(campaigns)
       .set({
@@ -148,8 +146,8 @@ const pick = (o: Record<string, unknown>, keys: string[]) => Object.fromEntries(
 export async function transitionCampaign(db: Database, id: string, action: CampaignAction, actorId: string | null = null, reason?: string) {
   return db.transaction(async (tx) => {
     const [cur] = await tx.select().from(campaigns).where(eq(campaigns.id, id)).for("update");
-    if (!cur) throw new CampaignStateError("Campanha não encontrada.");
-    if (!canTransition(cur.status, action)) throw new CampaignStateError("Esta ação não está disponível no estado atual da campanha.");
+    if (!cur) throw new CampaignStateError("Prospecção não encontrada.");
+    if (!canTransition(cur.status, action)) throw new CampaignStateError("Esta ação não está disponível no estado atual da prospecção.");
     const t = CAMPAIGN_TRANSITIONS[action];
     const now = new Date();
     const [row] = await tx
@@ -217,7 +215,10 @@ export async function campaignHistory(db: Database, id: string) {
 
 // ─── Progresso (Etapa 6.2) ─────────────────────────────────────────────────
 
-export async function getCampaignProgress(db: Database, id: string) {
+export const PROFILE_TABS = { qualificados: "qualified", confirmar: "to_confirm", nao: "not_qualified", aguardando: "pending_analysis" } as const;
+export type ProfileTab = keyof typeof PROFILE_TABS;
+
+export async function getCampaignProgress(db: Database, id: string, tab: ProfileTab = "qualificados") {
   const [q] = await db.execute<{ linked: number; pending_analysis: number; qualified: number; not_qualified: number; to_confirm: number }>(sql`
     SELECT count(*)::int AS linked,
       count(*) FILTER (WHERE qualification = 'pending_analysis')::int AS pending_analysis,
@@ -228,18 +229,18 @@ export async function getCampaignProgress(db: Database, id: string) {
   const sessions = await db.execute<{ id: string; name: string; status: string; posts_scanned: number; candidates_found: number; new_profiles: number; waiting_reason: string | null; last_error: string | null; created_at: string; api_calls: number }>(sql`
     SELECT id, name, status, posts_scanned, candidates_found, new_profiles, waiting_reason, last_error, created_at, COALESCE((stats->>'apiCalls')::int, 0) AS api_calls
     FROM search_sessions WHERE campaign_id = ${id} ORDER BY created_at DESC`);
-  // Custo de IA estimado dos perfis desta campanha (análises feitas desde o início da campanha).
+  // Custo de IA estimado dos perfis desta prospecção (análises feitas desde o início da prospecção).
   const [cost] = await db.execute<{ cost: number; calls: number }>(sql`
     SELECT COALESCE(sum(u.cost_usd), 0)::float AS cost, count(*)::int AS calls
     FROM ai_usage u
     JOIN campaign_influencers ci ON ci.influencer_id = u.influencer_id AND ci.campaign_id = ${id}
     JOIN campaigns c ON c.id = ci.campaign_id
     WHERE u.purpose = 'analysis' AND c.started_at IS NOT NULL AND u.created_at >= c.started_at`);
-  const profiles = await db.execute<{ id: string; username: string; full_name: string | null; followers_count: number | null; potential_score: number | null; qualification: string; qualification_detail: { failed: string[]; unknown: string[] } | null; added_at: string; hashtag: string | null; activity_status: "active" | "inactive" | "insufficient_data" | null }>(sql`
-    SELECT i.id, i.username, i.full_name, i.followers_count, i.potential_score, ci.qualification, ci.qualification_detail, ci.added_at, h.tag AS hashtag, i.activity_status
+  const profiles = await db.execute<{ id: string; username: string; full_name: string | null; followers_count: number | null; potential_score: number | null; qualification: string; qualification_detail: { failed: string[]; unknown: string[] } | null; added_at: string; hashtag: string | null; engagement_rate: number | null; status: string; activity_status: "active" | "inactive" | "insufficient_data" | null }>(sql`
+    SELECT i.id, i.username, i.full_name, i.followers_count, i.potential_score, ci.qualification, ci.qualification_detail, ci.added_at, h.tag AS hashtag, i.engagement_rate::float AS engagement_rate, i.status, i.activity_status
     FROM campaign_influencers ci JOIN influencers i ON i.id = ci.influencer_id LEFT JOIN hashtags h ON h.id = ci.source_hashtag_id
-    WHERE ci.campaign_id = ${id}
-    ORDER BY CASE ci.qualification WHEN 'qualified' THEN 0 WHEN 'to_confirm' THEN 1 WHEN 'pending_analysis' THEN 2 ELSE 3 END, i.potential_score DESC NULLS LAST, ci.added_at
+    WHERE ci.campaign_id = ${id} AND ci.qualification = ${PROFILE_TABS[tab]}
+    ORDER BY i.potential_score DESC NULLS LAST, ci.added_at
     LIMIT 200`);
   return { counts: q, sessions: [...sessions], ai: cost, profiles: [...profiles] };
 }

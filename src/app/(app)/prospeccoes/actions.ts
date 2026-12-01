@@ -20,13 +20,13 @@ function fail(err: unknown): { ok: false; error: string; fieldErrors?: Record<st
   return { ok: false, error: "Não foi possível salvar. Tente novamente." };
 }
 
-/** Cria a campanha como RASCUNHO. Ela não inicia: a execução é sempre manual. */
+/** Cria a prospecção como RASCUNHO. Ela não inicia: a execução é sempre manual. */
 export async function createCampaignAction(input: CampaignInput): Promise<CampaignActionResult> {
   try {
     const actor = await requireAdmin();
     const c = await createCampaign(getDb(), input, actor.id);
-    revalidatePath("/campanhas");
-    return { ok: true, id: c.id, message: "Campanha criada como rascunho." };
+    revalidatePath("/prospeccoes");
+    return { ok: true, id: c.id, message: "Prospecção salva. Clique em “Iniciar prospecção” quando quiser começar." };
   } catch (err) {
     return fail(err);
   }
@@ -36,9 +36,9 @@ export async function updateCampaignAction(id: string, input: CampaignInput): Pr
   try {
     const actor = await requireAdmin();
     const c = await updateCampaign(getDb(), z.uuid().parse(id), input, actor.id);
-    revalidatePath("/campanhas");
-    revalidatePath(`/campanhas/${id}`);
-    return { ok: true, id: c.id, message: "Configuração salva. O estado da campanha não mudou." };
+    revalidatePath("/prospeccoes");
+    revalidatePath(`/prospeccoes/${id}`);
+    return { ok: true, id: c.id, message: "Configuração salva. O estado da prospecção não mudou." };
   } catch (err) {
     return fail(err);
   }
@@ -48,9 +48,9 @@ export async function cancelCampaignAction(id: string, reason?: string): Promise
   try {
     const actor = await requireAdmin();
     const c = await cancelCampaign(getDb(), z.uuid().parse(id), actor.id, reason?.trim() || undefined);
-    revalidatePath("/campanhas");
-    revalidatePath(`/campanhas/${id}`);
-    return { ok: true, id: c.id, message: "Campanha cancelada." };
+    revalidatePath("/prospeccoes");
+    revalidatePath(`/prospeccoes/${id}`);
+    return { ok: true, id: c.id, message: "Prospecção cancelada." };
   } catch (err) {
     return fail(err);
   }
@@ -58,14 +58,14 @@ export async function cancelCampaignAction(id: string, reason?: string): Promise
 
 const metaConnected = async () => (await getMetaStatus(getDb())).state === "connected";
 
-/** Inicia a campanha — chamada SOMENTE pelo botão "Iniciar", após a confirmação do usuário. */
+/** Inicia a prospecção — chamada SOMENTE pelo botão "Iniciar", após a confirmação do usuário. */
 export async function startCampaignAction(id: string): Promise<CampaignActionResult> {
   try {
     const actor = await requireAdmin();
     const c = await startCampaign(getDb(), z.uuid().parse(id), { metaConnected: await metaConnected() }, actor.id);
-    revalidatePath(`/campanhas/${id}`);
-    revalidatePath("/campanhas");
-    return { ok: true, id: c.id, message: "Campanha iniciada. A busca roda em segundo plano — pode fechar a página." };
+    revalidatePath(`/prospeccoes/${id}`);
+    revalidatePath("/prospeccoes");
+    return { ok: true, id: c.id, message: "Prospecção iniciada. A busca roda em segundo plano — pode fechar a página." };
   } catch (err) {
     return fail(err);
   }
@@ -75,8 +75,8 @@ export async function pauseCampaignAction(id: string): Promise<CampaignActionRes
   try {
     const actor = await requireAdmin();
     const c = await pauseCampaign(getDb(), z.uuid().parse(id), actor.id, "Pausada por você");
-    revalidatePath(`/campanhas/${id}`);
-    return { ok: true, id: c.id, message: "Campanha pausada. O progresso foi salvo." };
+    revalidatePath(`/prospeccoes/${id}`);
+    return { ok: true, id: c.id, message: "Prospecção pausada. O progresso foi salvo." };
   } catch (err) {
     return fail(err);
   }
@@ -86,34 +86,34 @@ export async function resumeCampaignAction(id: string): Promise<CampaignActionRe
   try {
     const actor = await requireAdmin();
     const c = await resumeCampaign(getDb(), z.uuid().parse(id), { metaConnected: await metaConnected() }, actor.id);
-    revalidatePath(`/campanhas/${id}`);
-    return { ok: true, id: c.id, message: "Campanha retomada de onde parou." };
+    revalidatePath(`/prospeccoes/${id}`);
+    return { ok: true, id: c.id, message: "Prospecção retomada de onde parou." };
   } catch (err) {
     return fail(err);
   }
 }
 
 /**
- * Reabre uma campanha concluída ou esgotada — chamada SOMENTE após confirmação no diálogo.
+ * Reabre uma prospecção concluída ou esgotada — chamada SOMENTE após confirmação no diálogo.
  * Preserva histórico, vínculos e decisões; perfis já analisados não são reanalisados.
  */
 export async function reopenCampaignAction(
   id: string,
-  input: { targetCount: number; addHashtags?: string[]; recentRescanHours?: number | null },
+  input: { targetCount?: number | null; addHashtags?: string[]; recentRescanHours?: number | null },
 ): Promise<CampaignActionResult> {
   try {
     const actor = await requireAdmin();
     const parsed = z
       .object({
-        targetCount: z.coerce.number().int(),
+        targetCount: z.number().int().nullable().optional(),
         addHashtags: z.array(z.string().max(100)).max(30).optional(),
         recentRescanHours: z.coerce.number().int().min(1).max(720).nullable().optional(),
       })
       .parse(input);
     const c = await reopenCampaign(getDb(), z.uuid().parse(id), parsed, { metaConnected: await metaConnected() }, actor.id);
-    revalidatePath(`/campanhas/${id}`);
-    revalidatePath("/campanhas");
-    return { ok: true, id: c.id, message: "Campanha reaberta. O histórico foi preservado e a busca continua em segundo plano." };
+    revalidatePath(`/prospeccoes/${id}`);
+    revalidatePath("/prospeccoes");
+    return { ok: true, id: c.id, message: "Prospecção reaberta. O histórico foi preservado e a busca continua em segundo plano." };
   } catch (err) {
     if (err instanceof z.ZodError) return { ok: false, error: "Dados inválidos. Revise a meta e a releitura." };
     return fail(err);

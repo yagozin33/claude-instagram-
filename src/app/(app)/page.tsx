@@ -91,7 +91,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="flex items-start gap-2 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0" />
           <p>
-            Ainda não há influenciadores reais. Eles entrarão pelo cadastro manual e importação CSV (Fase 3) e pela descoberta por hashtag (Fase 4).
+            Ainda não há influenciadores. Conecte o Instagram em Configurações e crie uma prospecção com as suas hashtags.
             {hasDemo && !includeDemo && " Ative “Dados de demonstração” para visualizar o painel preenchido."}
           </p>
         </div>
@@ -111,13 +111,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Card>
       )}
 
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-label="Indicadores">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3" aria-label="Indicadores">
         <KpiTile label="Influenciadores descobertos" value={formatNumber(kpis.discovered)} delta={d("discovered")} />
         <KpiTile label="Perfis analisados" value={formatNumber(kpis.analyzed)} delta={d("analyzed")} />
         <KpiTile label="Alto potencial" value={formatNumber(kpis.highPotential)} delta={d("highPotential")} hint="score ≥ 70" />
         <KpiTile label="Aprovados" value={formatNumber(kpis.approved)} delta={d("approved")} />
-        <KpiTile label="Mensagens geradas" value={formatNumber(kpis.messagesGenerated)} delta={d("messagesGenerated")} hint="3 por perfil" />
-        <KpiTile label="Mensagens enviadas" value={formatNumber(kpis.contacted)} delta={d("contacted")} hint="envio manual" />
+        <KpiTile label="Contatados" value={formatNumber(kpis.contacted)} delta={d("contacted")} hint="envio manual" />
         <KpiTile
           label="Taxa de resposta"
           value={formatPercent(kpis.responseRate, 1)}
@@ -125,7 +124,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           deltaUnit=" p.p."
           hint={kpis.contacted ? `${kpis.replied} de ${kpis.contacted}` : "sem envios no período"}
         />
-        <KpiTile label="Parcerias fechadas" value={formatNumber(kpis.partnerships)} delta={d("partnerships")} />
       </section>
 
       <Card>
@@ -143,7 +141,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Funil de conversão</CardTitle>
+            <CardTitle>Funil de prospecção</CardTitle>
             <CardDescription>Dos perfis descobertos no período, quantos chegaram a cada etapa.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -202,7 +200,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               {styles.some((s) => s.sent > 0 && s.sent < MIN_SAMPLE)
                 ? `Amostras abaixo de ${MIN_SAMPLE} envios por estilo ainda não são conclusivas; o selo “Melhor” só aparece com dados suficientes.`
                 : styles.every((s) => s.sent === 0)
-                  ? "Os resultados aparecem quando mensagens forem marcadas como enviadas (Fase 6)."
+                  ? "Os resultados aparecem quando você marcar mensagens como enviadas."
                   : "Esses resultados alimentarão a recomendação automática de estilo."}
             </p>
           </CardContent>

@@ -224,6 +224,15 @@ Os novos status foram **acrescentados** ao enum, sem renomear nem apagar nada. N
 - **Stories:** a API não fornece Stories de outras contas, então o sistema mostra "Indisponível pela API". O **registro manual** (com descrição opcional) fica marcado como manual, vale por 24 h e entra no histórico e na auditoria.
 - **Onde aparece:** cartão "Atividade e Stories" no perfil, coluna e filtro "Atividade" na lista, coluna na campanha e nos resultados da descoberta.
 
+### Etapa A: versão simplificada (foco em prospecção orgânica)
+- **"Campanhas" passou a se chamar "Prospecções"** em toda a interface (`/prospeccoes`; links antigos `/campanhas` redirecionam). O banco não mudou.
+- **Menu:** Painel, Prospecções, Influenciadores, Mensagens (em breve) e Configurações. A descoberta avulsa e os relatórios saíram do menu. As buscas de cada prospecção continuam acessíveis pela página dela.
+- **Formulário direto:** nome, hashtags, seguidores mínimos e máximos, engajamento mínimo, nichos, país e idioma. Em "Mais opções" ficam a **meta (agora opcional: sem meta, roda até esgotar as hashtags)**, a releitura e as anotações. Limite diário e diretrizes saíram da tela, mas valores já salvos são preservados.
+- **Resultado em abas:** Qualificados, A confirmar, Não qualificados e Aguardando análise, com seguidores, engajamento, score, atividade, hashtag de origem e etapa.
+- **6 etapas de status:** Descoberto, Analisado, Aprovado, Contatado, Respondeu e Descartado. Os valores antigos continuam no banco e no histórico e aparecem na etapa equivalente (ex.: "Interessado" aparece como "Respondeu"; o filtro "Respondeu" os inclui). Planilhas com rótulos antigos continuam importando com o valor exato.
+- **"Rejeitar" virou "Arquivar"** (tira da lista e pode ser restaurado), para não confundir com a etapa "Descartado".
+- **Painel:** indicadores de prospecção (descobertos, analisados, alto potencial, aprovados, contatados, taxa de resposta). Parcerias e interessados saíram.
+
 ## Métricas do painel (definições)
 
 | Indicador | Definição |
@@ -252,7 +261,7 @@ dia (7 e 30 dias), semana (90 dias) ou mês (12 meses e "Tudo") no fuso `APP_TIM
 | 3 | Gestão de influenciadores e importação CSV/Excel | ✅ |
 | 4 | Descoberta por hashtag no Instagram (Meta Graph API) | ✅ |
 | 5 | Análise e score com IA (Claude) | ✅ |
-| 6 | Prospecção inteligente: 6.0 status ✅ · 6.1 campanhas ✅ · 6.2 execução em segundo plano ✅ · 6.3 país, orçamento, reabertura e atividade ✅ · 6.4–6.8 em andamento | Em andamento |
+| 6 | Prospecção inteligente: 6.0 status ✅ · 6.1 campanhas ✅ · 6.2 execução em segundo plano ✅ · 6.3 país, orçamento, reabertura e atividade ✅ · Versão 1: Etapa A (simplificação) ✅ · B modelos, C personalização, D revisão e contato em andamento | Em andamento |
 | 7 | CRM de prospecção e campanhas | |
 | 8 | Análises avançadas e relatórios | |
 | Futura | Autenticação multiusuário (Supabase Auth) e equipe | Adiada |

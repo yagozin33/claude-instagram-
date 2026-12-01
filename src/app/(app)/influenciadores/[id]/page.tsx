@@ -70,7 +70,7 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
       )}
       {i.archivedAt && (
         <p className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-2 text-sm">
-          Rejeitado em {formatDateTime(i.archivedAt)}
+          Arquivado em {formatDateTime(i.archivedAt)}
           {i.archiveReason ? ` · Motivo: ${i.archiveReason}` : ""}. Não aparece na lista principal nem no painel.
         </p>
       )}
@@ -171,7 +171,7 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
             </CardHeader>
             <CardContent>
               {messages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma mensagem gerada. O gerador com 3 estilos chega na Fase 6.</p>
+                <p className="text-sm text-muted-foreground">Nenhuma mensagem preparada ainda. A preparação com os seus modelos (profissional, casual e estratégica) está em desenvolvimento.</p>
               ) : (
                 <ul className="space-y-3">
                   {messages.map((m) => (
@@ -255,7 +255,7 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
                 <Row label="Idioma">{i.language ? LANGUAGE_LABELS[i.language] : <span className="text-muted-foreground">Não definido</span>}</Row>
                 <Row label="E-mail">{i.publicEmail ? <a href={`mailto:${i.publicEmail}`} className="text-primary hover:underline">{i.publicEmail}</a> : null}</Row>
                 <Row label="Adicionado em">{formatDateTime(i.discoveredAt)}</Row>
-                <Row label="Campanhas">{campaigns.length ? campaigns.map((c) => c.name).join(", ") : <span className="text-muted-foreground">Nenhuma</span>}</Row>
+                <Row label="Prospecções">{campaigns.length ? campaigns.map((c) => c.name).join(", ") : <span className="text-muted-foreground">Nenhuma</span>}</Row>
               </dl>
             </CardContent>
           </Card>
@@ -355,7 +355,7 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
             </CardHeader>
             <CardContent>
               {contacts.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhum contato registrado. O registro de envios e respostas chega com o gerador de mensagens (Fase 6) e o CRM (Fase 7).</p>
+                <p className="text-sm text-muted-foreground">Nenhum contato registrado.</p>
               ) : (
                 <ul className="space-y-2 text-sm">
                   {contacts.map((c) => (

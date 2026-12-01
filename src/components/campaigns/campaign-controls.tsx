@@ -3,7 +3,7 @@
 import { AlertTriangle, CheckCircle2, Loader2, Pause, Play, RotateCcw, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { pauseCampaignAction, reopenCampaignAction, resumeCampaignAction, startCampaignAction } from "@/app/(app)/campanhas/actions";
+import { pauseCampaignAction, reopenCampaignAction, resumeCampaignAction, startCampaignAction } from "@/app/(app)/prospeccoes/actions";
 import { Input, Label } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -56,7 +56,7 @@ export function CampaignControls({ id, status, preview }: { id: string; status: 
       {pending && <Loader2 className="size-4 animate-spin self-center text-muted-foreground" />}
       {status === "draft" && (
         <Button size="sm" onClick={() => setOpen(true)}>
-          <Play /> Iniciar campanha
+          <Play /> Iniciar prospecção
         </Button>
       )}
       {status === "running" && (
@@ -70,7 +70,7 @@ export function CampaignControls({ id, status, preview }: { id: string; status: 
         </Button>
       )}
       {(status === "completed" || status === "exhausted") && <ReopenButton id={id} status={status} preview={preview} />}
-      <Dialog open={open} onOpenChange={setOpen} title="Iniciar campanha?" description="Confira antes. Depois de iniciada, a busca roda em segundo plano até a meta, até esgotar as fontes ou até você pausar." className="max-w-xl">
+      <Dialog open={open} onOpenChange={setOpen} title="Iniciar prospecção?" description="Confira antes. Depois de iniciada, a busca roda em segundo plano até atingir a meta (se definida), esgotar as hashtags ou você pausar." className="max-w-xl">
         <div className="space-y-5 text-sm">
           <ul className="space-y-2">
             <Check ok={preview.metaConnected}>
@@ -79,7 +79,7 @@ export function CampaignControls({ id, status, preview }: { id: string; status: 
             <Check ok={preview.aiConfigured} warn>
               {preview.aiConfigured
                 ? `IA configurada (${preview.aiModel}) — perfis encontrados serão analisados e qualificados.`
-                : "IA não configurada: a campanha vai descobrir perfis, mas ninguém será qualificado até você configurar a chave."}
+                : "IA não configurada: a prospecção vai descobrir perfis, mas ninguém será qualificado até você configurar a chave."}
             </Check>
             <Check ok={exceed === 0} warn>
               {preview.hashtags} hashtag(s)
@@ -113,7 +113,7 @@ export function CampaignControls({ id, status, preview }: { id: string; status: 
               Voltar
             </Button>
             <Button disabled={pending || !preview.metaConnected} onClick={() => run(() => startCampaignAction(id))}>
-              <Play /> Iniciar campanha
+              <Play /> Iniciar prospecção
             </Button>
           </div>
         </div>
@@ -126,20 +126,21 @@ export function CampaignControls({ id, status, preview }: { id: string; status: 
 function ReopenButton({ id, status, preview }: { id: string; status: string; preview: StartPreview }) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<"form" | "confirm">("form");
-  const [target, setTarget] = useState(String(Math.max((preview.currentTarget ?? 0) + 10, preview.qualified + 1)));
+  const [target, setTarget] = useState(status === "completed" ? String(Math.max((preview.currentTarget ?? 0) + 10, preview.qualified + 1)) : preview.currentTarget != null ? String(Math.max(preview.currentTarget, preview.qualified + 1)) : "");
   const [tags, setTags] = useState("");
   const [rescan, setRescan] = useState(preview.recentRescanHours ? String(preview.recentRescanHours) : "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const toast = useToast();
   const router = useRouter();
-  const targetN = Number(target);
+  const targetN = target.trim() === "" ? null : Number(target);
   const addHashtags = [...new Set(tags.split(/[\s,]+/).map((t) => t.replace(/^#/, "").toLowerCase()).filter(Boolean))];
   const newTags = addHashtags.filter((t) => !preview.currentHashtags.includes(t));
   const rescanN = rescan.trim() ? Number(rescan) : null;
   const validate = () => {
-    if (!Number.isInteger(targetN) || targetN <= preview.qualified) return `A nova meta precisa ser maior que os ${preview.qualified} perfis já qualificados.`;
-    if (status === "exhausted" && newTags.length === 0 && !rescanN) return "Campanha esgotada: adicione hashtags novas ou configure a releitura para encontrar perfis novos.";
+    if (targetN == null && status === "completed") return "A meta anterior foi atingida: defina uma nova meta.";
+    if (targetN != null && (!Number.isInteger(targetN) || targetN <= preview.qualified)) return `A nova meta precisa ser maior que os ${preview.qualified} perfis já qualificados.`;
+    if (status === "exhausted" && newTags.length === 0 && !rescanN) return "Prospecção esgotada: adicione hashtags novas ou configure a releitura para encontrar perfis novos.";
     if (rescanN != null && (!Number.isInteger(rescanN) || rescanN < 1 || rescanN > 720)) return "Releitura: informe horas entre 1 e 720.";
     return null;
   };
@@ -158,19 +159,19 @@ function ReopenButton({ id, status, preview }: { id: string; status: string; pre
   return (
     <>
       <Button size="sm" onClick={() => { setStep("form"); setError(null); setOpen(true); }}>
-        <RotateCcw /> Reabrir campanha
+        <RotateCcw /> Reabrir prospecção
       </Button>
       <Dialog
         open={open}
         onOpenChange={setOpen}
-        title={step === "form" ? "Reabrir campanha" : "Confirmar reabertura?"}
+        title={step === "form" ? "Reabrir prospecção" : "Confirmar reabertura?"}
         description={status === "completed" ? "A meta anterior foi atingida. Defina uma nova meta para continuar." : "As fontes se esgotaram. Adicione hashtags ou configure a releitura."}
         className="max-w-lg"
       >
         {step === "form" ? (
           <div className="space-y-4 text-sm">
             <div className="space-y-1">
-              <Label htmlFor="reopen-target">Nova meta de perfis qualificados</Label>
+              <Label htmlFor="reopen-target">{status === "completed" ? "Nova meta de perfis qualificados" : "Meta de perfis qualificados (opcional)"}</Label>
               <Input id="reopen-target" type="number" min={preview.qualified + 1} value={target} onChange={(e) => setTarget(e.target.value)} />
               <p className="text-xs text-muted-foreground">Já qualificados: {preview.qualified}{preview.currentTarget != null && ` · meta atual: ${preview.currentTarget}`}.</p>
             </div>
@@ -192,7 +193,7 @@ function ReopenButton({ id, status, preview }: { id: string; status: string; pre
         ) : (
           <div className="space-y-4 text-sm">
             <ul className="list-disc space-y-1 pl-4">
-              <li>Meta: {preview.currentTarget ?? "—"} → <strong>{targetN}</strong> qualificados.</li>
+              <li>{targetN != null ? <>Meta: {preview.currentTarget ?? "sem meta"} → <strong>{targetN}</strong> qualificados.</> : "Sem meta: roda até esgotar as hashtags."}</li>
               <li>{newTags.length ? `Hashtags novas: ${newTags.map((t) => `#${t}`).join(", ")}.` : "Nenhuma hashtag nova."}</li>
               {rescanN && <li>Releitura a cada {rescanN} h.</li>}
               <li>Histórico, perfis vinculados e decisões são preservados. Perfis repetidos não são duplicados.</li>

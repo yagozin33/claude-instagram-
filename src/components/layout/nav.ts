@@ -1,8 +1,6 @@
 import {
-  BarChart3,
-  Hash,
   LayoutDashboard,
-  Megaphone,
+  Search,
   MessageSquareText,
   Settings,
   Users,
@@ -13,8 +11,8 @@ export type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
-  /** Fase do roadmap em que a seção fica disponível; `undefined` = já disponível. */
-  comingInPhase?: number;
+  /** Rótulo curto da etapa em que a seção fica disponível; `undefined` = já disponível. */
+  comingSoon?: string;
 };
 
 /**
@@ -23,10 +21,8 @@ export type NavItem = {
  */
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Painel", icon: LayoutDashboard },
-  { href: "/descoberta", label: "Descoberta", icon: Hash },
+  { href: "/prospeccoes", label: "Prospecções", icon: Search },
   { href: "/influenciadores", label: "Influenciadores", icon: Users },
-  { href: "/mensagens", label: "Mensagens", icon: MessageSquareText, comingInPhase: 6 },
-  { href: "/campanhas", label: "Campanhas", icon: Megaphone },
-  { href: "/relatorios", label: "Relatórios", icon: BarChart3, comingInPhase: 8 },
+  { href: "/mensagens", label: "Mensagens", icon: MessageSquareText, comingSoon: "Em breve" },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];

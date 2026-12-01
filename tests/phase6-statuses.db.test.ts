@@ -30,13 +30,11 @@ describe("Etapa 6.0 — pipeline de status", () => {
   it("rótulos novos, legado preservado e fora das opções de escolha", () => {
     expect(STATUS_LABELS.new_profile).toBe("Descoberto");
     expect(STATUS_LABELS.pending_analysis).toBe("Descoberto");
-    expect(STATUS_LABELS.message_generated).toBe("Abordagem preparada");
-    expect(STATUS_LABELS.partnership_closed).toBe("Convertido");
+    // Etapa A: exibidos dentro da etapa simples equivalente.
+    expect(STATUS_LABELS.message_generated).toBe("Aprovado");
+    expect(STATUS_LABELS.partnership_closed).toBe("Respondeu");
     expect(SELECTABLE_STATUSES).not.toContain("pending_analysis");
-    expect(SELECTABLE_STATUSES.map((s) => STATUS_LABELS[s])).toEqual([
-      "Descoberto", "Analisado", "Aprovado", "Rejeitado", "Abordagem preparada", "Aguardando envio",
-      "Contatado", "Follow-up necessário", "Respondeu", "Interessado", "Não interessado", "Convertido",
-    ]);
+    expect(SELECTABLE_STATUSES.map((s) => STATUS_LABELS[s])).toEqual(["Descoberto", "Analisado", "Aprovado", "Contatado", "Respondeu", "Descartado"]);
     expect(INFLUENCER_STATUSES).toHaveLength(13);
   });
 
@@ -56,7 +54,7 @@ describe("Etapa 6.0 — pipeline de status", () => {
     const k = await getKpis(db(), null, new Date(Date.now() + 1000), { includeDemo: false, timezone: "America/Sao_Paulo" });
     expect(k).toMatchObject({ approved: 1, contacted: 1, replied: 0 });
     const f = Object.fromEntries((await getFunnel(db(), null, new Date(Date.now() + 1000), { includeDemo: false, timezone: "America/Sao_Paulo" })).map((x) => [x.key, x.count]));
-    expect(f).toMatchObject({ approved: 1, messaged: 1, contacted: 1 });
+    expect(f).toMatchObject({ approved: 1, contacted: 1 });
   });
 
   it("status legado não pode ser atribuído pela interface (ação em massa)", async () => {

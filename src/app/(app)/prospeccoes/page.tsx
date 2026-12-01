@@ -9,26 +9,26 @@ import { formatDate, formatNumber } from "@/lib/utils";
 import { listCampaigns } from "@/server/campaigns/service";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Campanhas" };
+export const metadata = { title: "Prospecções" };
 
 export default async function CampaignsPage() {
   const list = await listCampaigns(getDb());
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Campanhas"
-        description="Defina meta, hashtags e filtros. Nenhuma campanha começa sozinha — você inicia manualmente."
+        title="Prospecções"
+        description="Informe hashtags e critérios, inicie, e receba os perfis analisados. Nada começa sozinho."
         actions={
           <Button asChild>
-            <Link href="/campanhas/nova">
-              <Plus /> Nova campanha
+            <Link href="/prospeccoes/nova">
+              <Plus /> Nova prospecção
             </Link>
           </Button>
         }
       />
       {list.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-14 text-center">
-          <p className="font-medium">Nenhuma campanha ainda</p>
+          <p className="font-medium">Nenhuma prospecção ainda</p>
           <p className="mt-1 text-sm text-muted-foreground">Crie a primeira, por exemplo “Lifestyle México”, com a meta de perfis e os filtros que você quiser.</p>
         </div>
       ) : (
@@ -36,10 +36,9 @@ export default async function CampaignsPage() {
           <table className="w-full min-w-[820px] text-sm">
             <thead className="text-xs text-muted-foreground">
               <tr className="border-b border-border">
-                <th className="px-4 py-2.5 text-left font-medium">Campanha</th>
+                <th className="px-4 py-2.5 text-left font-medium">Prospecção</th>
                 <th className="px-4 py-2.5 text-left font-medium">Status</th>
-                <th className="px-4 py-2.5 text-right font-medium">Qualificados / meta</th>
-                <th className="px-4 py-2.5 text-right font-medium">Aprovados</th>
+                <th className="px-4 py-2.5 text-right font-medium">Qualificados</th>
                 <th className="px-4 py-2.5 text-left font-medium">Filtros</th>
                 <th className="px-4 py-2.5 text-left font-medium">Criada</th>
               </tr>
@@ -50,7 +49,7 @@ export default async function CampaignsPage() {
                 return (
                   <tr key={c.id} className="hover:bg-surface-muted/60">
                     <td className="max-w-72 px-4 py-3">
-                      <Link href={`/campanhas/${c.id}`} className="font-medium hover:text-primary">
+                      <Link href={`/prospeccoes/${c.id}`} className="font-medium hover:text-primary">
                         {c.name}
                       </Link>
                       <p className="truncate text-xs text-muted-foreground">{c.hashtags.length ? c.hashtags.map((t) => `#${t}`).join(" ") : "Sem hashtags"}</p>
@@ -59,9 +58,9 @@ export default async function CampaignsPage() {
                       <CampaignStatusBadge status={c.status} />
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">
-                      {formatNumber(c.qualifiedCount)} / {c.targetCount != null ? formatNumber(c.targetCount) : "—"}
+                      {formatNumber(c.qualifiedCount)}
+                      {c.targetCount != null && <span className="text-muted-foreground"> / meta {formatNumber(c.targetCount)}</span>}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">{formatNumber(c.approved)}</td>
                     <td className="max-w-80 px-4 py-3 text-xs text-muted-foreground">{f.length ? f.map((x) => `${x.label}: ${x.text}`).join(" · ") : "Sem filtros"}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{formatDate(c.createdAt)}</td>
                   </tr>

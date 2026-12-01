@@ -153,7 +153,10 @@ export function parseGender(raw: string): "female" | "male" | "other" | null {
 const STATUS_INDEX = new Map<string, InfluencerStatus>([
   ...INFLUENCER_STATUSES.map((s) => [norm(s), s] as const),
   // Rótulos antigos (antes da Fase 6) continuam reconhecidos em planilhas.
-  ...([["novo perfil", "new_profile"], ["analise pendente", "new_profile"], ["mensagem gerada", "message_generated"], ["parceria fechada", "partnership_closed"]] as const).map(([k, v]) => [norm(k), v] as const),
+  ...([["novo perfil", "new_profile"], ["analise pendente", "new_profile"], ["mensagem gerada", "message_generated"], ["parceria fechada", "partnership_closed"],
+    // Rótulos detalhados da Fase 6 (antes da versão simplificada) — preservam o valor exato.
+    ["abordagem preparada", "message_generated"], ["aguardando envio", "awaiting_send"], ["follow-up necessario", "follow_up_required"],
+    ["interessado", "interested"], ["nao interessado", "not_interested"], ["convertido", "partnership_closed"], ["rejeitado", "rejected"]] as const).map(([k, v]) => [norm(k), v] as const),
   ...SELECTABLE_STATUSES.map((s) => [norm(STATUS_LABELS[s]), s] as const),
 ]);
 

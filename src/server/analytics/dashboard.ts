@@ -150,11 +150,8 @@ export async function getFunnel(db: Database, from: Date | null, to: Date, opts:
     ["discovered", "Descobertos"],
     ["analyzed", "Analisados"],
     ["approved", "Aprovados"],
-    ["messaged", "Mensagem gerada"],
     ["contacted", "Contatados"],
     ["replied", "Responderam"],
-    ["interested", "Interessados"],
-    ["closed", "Parceria fechada"],
   ];
   return labels.map(([key, label]) => ({ key, label, count: r[key] ?? 0 }));
 }

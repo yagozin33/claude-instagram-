@@ -87,8 +87,8 @@ describe("campanhas", () => {
     } catch (e) {
       expect(e).toBeInstanceOf(CampaignValidationError);
       const fe = (e as CampaignValidationError).fieldErrors;
-      expect(Object.keys(fe).sort()).toEqual(["dailyContactLimit", "filters.countries", "hashtags", "name", "targetCount"]);
-      expect(fe.targetCount).toMatch(/quantos perfis/);
+      // Etapa A: meta passou a ser opcional.
+      expect(Object.keys(fe).sort()).toEqual(["dailyContactLimit", "filters.countries", "hashtags", "name"]);
     }
     await expect(createCampaign(db(), { ...valid, hashtags: [] })).rejects.toThrow(/pelo menos uma hashtag/);
     expect(await db().select().from(campaigns)).toHaveLength(0);

@@ -130,7 +130,7 @@ describe("funil", () => {
     await scenario();
     const p = resolvePeriod("30d", NOW);
     const f = Object.fromEntries((await getFunnel(db(), p.from, p.to, opts)).map((s) => [s.key, s.count]));
-    expect(f).toEqual({ discovered: 3, analyzed: 2, approved: 3, messaged: 3, contacted: 3, replied: 2, interested: 1, closed: 1 });
+    expect(f).toEqual({ discovered: 3, analyzed: 2, approved: 3, contacted: 3, replied: 2 });
   });
 });
 
