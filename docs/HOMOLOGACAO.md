@@ -76,6 +76,7 @@ Gere os segredos **no seu computador**, com `openssl rand -base64 32` (um valor 
 | `ENCRYPTION_KEY` | ✅ | ✅ | `openssl rand -base64 32`. **O mesmo valor nos dois**: o worker precisa ler o token do Instagram. Dica: use uma *Shared Variable* do projeto. |
 | `META_APP_ID` | ✅ | ✅ | Painel do app da Meta → Configurações → Básico |
 | `META_APP_SECRET` | ✅ | ✅ | idem (chave secreta) |
+| `META_LOGIN_CONFIG_ID` | ✅ | — | ID da configuração do Login do Facebook para Empresas (passo 5.4) |
 | `META_GRAPH_API_VERSION` | ✅ | ✅ | `v23.0` |
 | `ANTHROPIC_API_KEY` | ✅ | ✅ | Console da Anthropic → API Keys |
 | `AI_MODEL` | ✅ | ✅ | `claude-opus-5-5` (padrão). Para gastar menos: `claude-sonnet-5-5`. |
@@ -89,14 +90,21 @@ Gere os segredos **no seu computador**, com `openssl rand -base64 32` (um valor 
 
 ## 5. App da Meta (developers.facebook.com)
 
-1. **Meus apps → Criar app**, tipo **Empresa (Business)**.
-2. Adicione os produtos **Instagram** (API com login do Facebook) e **Login do Facebook para Empresas**.
-3. **URI de redirecionamento OAuth válido:** `APP_URL` + `/api/integrations/meta/callback`.
-4. Em **Funções do app**, a sua conta do Facebook precisa ser **administradora** (ou desenvolvedora/testadora).
-5. Em **Análise do app → Permissões e recursos**, deixe com **acesso padrão** (Standard Access):
+**Pré-requisitos:** conta do Instagram **profissional** (Empresa ou Criador) ligada a uma **Página do Facebook** que você administra, e cadastro de desenvolvedor em developers.facebook.com.
+
+1. developers.facebook.com/apps/creation: nome `Prospecta Homolog` e o seu e-mail.
+2. Caso de uso: role até o fim e escolha **Outro** → tipo **Empresa (Business)**. Portfólio empresarial: "não conectar agora" (ou o da agência).
+3. **Adicionar produtos:**
+   - **Instagram**, na opção **"API do Instagram com login do Facebook"**. A variante "com login do Instagram" **não** tem busca por hashtag nem Business Discovery.
+   - **Login do Facebook para Empresas**.
+4. **Login do Facebook para Empresas → Configurações → + Criar configuração:**
+   - tipo de token **Token de acesso do usuário**;
    - permissões `instagram_basic`, `instagram_manage_insights`, `pages_show_list`, `pages_read_engagement` e `business_management`;
-   - o recurso **Instagram Public Content Access**.
-6. A conta do Instagram precisa ser **profissional** (Empresa ou Criador) e estar ligada a uma **Página do Facebook** que você administra.
+   - copie o **ID da configuração**, que vai em `META_LOGIN_CONFIG_ID`.
+5. **Análise do app → Permissões e recursos:** as cinco permissões acima e o recurso **Instagram Public Content Access** precisam estar com **acesso padrão**. Se algum mostrar o botão "Obter acesso padrão", clique nele.
+6. **Configurações → Básico:** copie o **ID do app** (`META_APP_ID`) e a **Chave secreta** (`META_APP_SECRET`). Elas vão **direto** para as variáveis do Railway; não as envie por mensagem.
+7. **Depois do deploy:** em Login do Facebook para Empresas → Configurações → **URIs de redirecionamento do OAuth válidos**, adicione `APP_URL` + `/api/integrations/meta/callback`.
+8. **Funções do app:** quem cria o app já é administrador. Mantenha o app em **modo de desenvolvimento**.
 
 ### O que a documentação oficial diz sobre acesso (verificado em 01/12/2026)
 

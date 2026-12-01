@@ -42,6 +42,8 @@ const schema = z.object({
   // Meta / Instagram Graph API
   META_APP_ID: optionalString,
   META_APP_SECRET: optionalString,
+  /** Facebook Login for Business: ID da configuração criada no painel da Meta (substitui a lista de permissões no login). */
+  META_LOGIN_CONFIG_ID: optionalString,
   META_GRAPH_API_VERSION: z.string().default("v23.0"),
   /** SOMENTE TESTES: aponta a Graph API para um servidor local de simulação. Nunca defina em produção. */
   META_GRAPH_BASE_URL: optionalString,

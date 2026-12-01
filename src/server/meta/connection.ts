@@ -44,7 +44,11 @@ export function buildAuthUrl(state: string) {
   url.searchParams.set("redirect_uri", redirectUri());
   url.searchParams.set("state", state);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", META_SCOPES.join(","));
+  if (e.META_LOGIN_CONFIG_ID) {
+    // Facebook Login for Business (apps do tipo Empresa): as permissões vêm da configuração do painel.
+    url.searchParams.set("config_id", e.META_LOGIN_CONFIG_ID);
+    url.searchParams.set("override_default_response_type", "true");
+  } else url.searchParams.set("scope", META_SCOPES.join(","));
   return url.toString();
 }
 
