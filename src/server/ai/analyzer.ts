@@ -59,21 +59,27 @@ export class ClaudeAnalyzer implements ProfileAnalyzer {
         return { ok: false, kind: "invalid_output", message: "Resposta da IA incompleta ou fora do formato.", model: res.model, usage, durationMs };
       return { ok: true, output: res.parsed_output, model: res.model, usage, durationMs };
     } catch (err) {
-      const durationMs = Date.now() - started;
-      const base = { model: this.model, usage: ZERO, durationMs };
-      if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError)
-        return { ok: false, kind: "auth", message: "Chave da Anthropic inválida ou sem permissão.", ...base };
-      if (err instanceof Anthropic.RateLimitError) return { ok: false, kind: "rate_limit", message: "Limite de requisições da Anthropic atingido.", ...base };
-      if (err instanceof Anthropic.InternalServerError || (err instanceof Anthropic.APIError && err.status === 529))
-        return { ok: false, kind: "overloaded", message: "API da Anthropic indisponível no momento.", ...base };
-      if (err instanceof Anthropic.APIConnectionError) return { ok: false, kind: "overloaded", message: "Falha de conexão com a Anthropic.", ...base };
-      // Erro do SDK que não veio da API = a resposta chegou mas não passou na validação do esquema.
-      if (err instanceof Anthropic.AnthropicError && !(err instanceof Anthropic.APIError)) {
-        log.warn({ err: (err as Error).message.slice(0, 300) }, "structured output failed validation");
-        return { ok: false, kind: "invalid_output", message: "Resposta da IA fora do formato esperado.", ...base };
-      }
-      log.error({ err }, "claude analysis failed");
-      return { ok: false, kind: "error", message: err instanceof Anthropic.APIError ? `Erro da API (${err.status}).` : "Erro inesperado na análise.", ...base };
+      return classifyAnthropicError(err, this.model, started);
     }
   }
+}
+
+export type AiFailureKind = "refusal" | "rate_limit" | "auth" | "overloaded" | "invalid_output" | "error";
+
+/** Converte erros do SDK em falhas classificadas (compartilhado entre análise e personalização). */
+export function classifyAnthropicError(err: unknown, model: string, started: number): { ok: false; kind: AiFailureKind; message: string; model: string; usage: TokenUsage; durationMs: number } {
+  const base = { model, usage: ZERO, durationMs: Date.now() - started };
+  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError)
+    return { ok: false, kind: "auth", message: "Chave da Anthropic inválida ou sem permissão.", ...base };
+  if (err instanceof Anthropic.RateLimitError) return { ok: false, kind: "rate_limit", message: "Limite de requisições da Anthropic atingido.", ...base };
+  if (err instanceof Anthropic.InternalServerError || (err instanceof Anthropic.APIError && err.status === 529))
+    return { ok: false, kind: "overloaded", message: "API da Anthropic indisponível no momento.", ...base };
+  if (err instanceof Anthropic.APIConnectionError) return { ok: false, kind: "overloaded", message: "Falha de conexão com a Anthropic.", ...base };
+  // Erro do SDK que não veio da API = a resposta chegou mas não passou na validação do esquema.
+  if (err instanceof Anthropic.AnthropicError && !(err instanceof Anthropic.APIError)) {
+    log.warn({ err: (err as Error).message.slice(0, 300) }, "structured output failed validation");
+    return { ok: false, kind: "invalid_output", message: "Resposta da IA fora do formato esperado.", ...base };
+  }
+  log.error({ err }, "claude call failed");
+  return { ok: false, kind: "error", message: err instanceof Anthropic.APIError ? `Erro da API (${err.status}).` : "Erro inesperado na chamada à IA.", ...base };
 }

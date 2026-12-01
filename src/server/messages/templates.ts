@@ -4,7 +4,7 @@ import type { Database } from "@/db";
 import { aiAnalyses, auditLog, influencerPosts, influencers, messageTemplates } from "@/db/schema";
 import { NICHE_LABELS } from "@/lib/domain/labels";
 import { parseTemplate, PLACEHOLDERS, type PlaceholderValue, type PreviewContext } from "@/lib/messages/placeholders";
-import { formatCompact, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import { getAgencySettings } from "@/server/settings";
 
 export const STYLES = ["professional", "casual", "strategic"] as const;
@@ -160,7 +160,13 @@ const clip = (s: string, n = 140) => (s.length > n ? `${s.slice(0, n - 1).trimEn
  * o marcador volta como "missing" com o motivo. Marcadores de IA mostram o
  * dado real em que a Etapa C vai se basear — esta função NÃO chama a IA.
  */
-export async function buildPreviewContext(db: Database, influencerId: string): Promise<PreviewContext | null> {
+const NICHE_I18N: Record<"es" | "en", Record<string, string>> = {
+  es: { lifestyle: "lifestyle", fashion: "moda", beauty: "belleza", entertainment: "entretenimiento", general_creator: "creación de contenido", fitness: "fitness", food: "gastronomía", travel: "viajes", parenting: "maternidad y familia", tech: "tecnología", gaming: "videojuegos", music: "música", other: "contenido" },
+  en: { lifestyle: "lifestyle", fashion: "fashion", beauty: "beauty", entertainment: "entertainment", general_creator: "content creation", fitness: "fitness", food: "food", travel: "travel", parenting: "parenting", tech: "tech", gaming: "gaming", music: "music", other: "content" },
+};
+const LOCALE = { pt: "pt-BR", es: "es", en: "en" } as const;
+
+export async function buildPreviewContext(db: Database, influencerId: string, language: TemplateLanguage = "pt"): Promise<PreviewContext | null> {
   const [i] = await db.select().from(influencers).where(eq(influencers.id, influencerId));
   if (!i) return null;
   const [settings, [analysis], posts] = await Promise.all([
@@ -178,9 +184,9 @@ export async function buildPreviewContext(db: Database, influencerId: string): P
   const v: Record<string, PlaceholderValue> = {
     nome: firstName ? { status: "ok", value: firstName } : { status: "missing", reason: "O perfil não tem nome público." },
     usuário: { status: "ok", value: `@${i.username}` },
-    nicho: i.primaryNiche ? { status: "ok", value: NICHE_LABELS[i.primaryNiche].toLowerCase() } : { status: "missing", reason: "Perfil ainda sem análise de nicho." },
+    nicho: i.primaryNiche ? { status: "ok", value: language === "pt" ? NICHE_LABELS[i.primaryNiche].toLowerCase() : NICHE_I18N[language][i.primaryNiche] } : { status: "missing", reason: "Perfil ainda sem análise de nicho." },
     cidade: i.city ? { status: "ok", value: i.city } : { status: "missing", reason: "Sem cidade com evidência no perfil." },
-    seguidores: i.followersCount != null ? { status: "ok", value: formatCompact(i.followersCount).replace(/\s/g, " ") } : { status: "missing", reason: "Seguidores indisponíveis (perfil sem dados públicos)." },
+    seguidores: i.followersCount != null ? { status: "ok", value: new Intl.NumberFormat(LOCALE[language], { notation: "compact", maximumFractionDigits: 1 }).format(i.followersCount).replace(/\s/g, " ") } : { status: "missing", reason: "Seguidores indisponíveis (perfil sem dados públicos)." },
     agência: settings.agencyName.trim() ? { status: "ok", value: settings.agencyName.trim() } : { status: "missing", reason: "Preencha o nome da agência em Configurações." },
     assinatura: settings.signature.trim() ? { status: "ok", value: settings.signature.trim() } : { status: "missing", reason: "Preencha a assinatura em Configurações." },
     "conteúdo recente": posts[0]?.caption

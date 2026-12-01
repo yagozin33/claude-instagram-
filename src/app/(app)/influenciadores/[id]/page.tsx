@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDb } from "@/db";
 import { directMessageUrl, profileUrl } from "@/lib/domain/instagram";
-import { LANGUAGE_LABELS, MESSAGE_STYLE_LABELS, NICHE_LABELS, SOURCE_LABELS, STATUS_LABELS } from "@/lib/domain/labels";
+import { LANGUAGE_LABELS, NICHE_LABELS, SOURCE_LABELS, STATUS_LABELS } from "@/lib/domain/labels";
 import { formatDate, formatDateTime, formatNumber, formatPercent } from "@/lib/utils";
 import { getInfluencerDetail } from "@/server/influencers/service";
 import { getProfileProviders } from "@/server/providers/registry";
@@ -16,6 +16,8 @@ import { AttributesForm } from "./attributes-form";
 import { AnalysisCard } from "@/components/ai/analysis-card";
 import { aiConfigured } from "@/server/ai/service";
 import { NotesPanel } from "./notes-panel";
+import { MessagesPanel, type PreparedMessage } from "@/components/messages/messages-panel";
+import { latestBatch } from "@/server/messages/generate";
 import { RecordStoryButton, RefreshActivityButton } from "@/components/activity/activity-controls";
 import { ACTIVITY_LABELS, getActivityHistory, STORY_API_NOTE, storyView } from "@/server/activity/service";
 import { getMetaStatus } from "@/server/meta/connection";
@@ -48,7 +50,7 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const detail = await getInfluencerDetail(getDb(), id);
   if (!detail) notFound();
-  const { influencer: i, analyses, history, notes, contacts, snapshots, posts, campaigns, messages } = detail;
+  const { influencer: i, analyses, history, notes, contacts, snapshots, posts, campaigns } = detail;
 
   const providers = await getProfileProviders(getDb());
   const avail = await Promise.all(providers.map((p) => p.availability()));
@@ -57,6 +59,13 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
   const aiReady = aiConfigured();
   const [activity, meta] = await Promise.all([getActivityHistory(getDb(), i.id), getMetaStatus(getDb())]);
   const story = storyView(i.storyStatus, i.storyObservedAt);
+  const prepared: PreparedMessage[] = (await latestBatch(getDb(), i.id)).map((m) => {
+    const p = (m.personalization ?? {}) as { entries?: PreparedMessage["entries"]; templateName?: string };
+    return {
+      id: m.id, style: m.style, language: m.language, text: m.editedText ?? m.originalText, templateName: p.templateName ?? null,
+      missing: m.missingMarkers, entries: p.entries ?? {}, createdAt: m.createdAt.toISOString(), usedAi: m.model !== "sem-ia",
+    };
+  });
   const lastCheck = activity.checks[0];
 
   return (
@@ -170,22 +179,7 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
               <CardTitle>Mensagens de abordagem</CardTitle>
             </CardHeader>
             <CardContent>
-              {messages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma mensagem preparada ainda. A preparação com os seus modelos (profissional, casual e estratégica) está em desenvolvimento.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {messages.map((m) => (
-                    <li key={m.id} className="rounded-lg border border-border p-3 text-sm">
-                      <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
-                        <Badge>{MESSAGE_STYLE_LABELS[m.style]}</Badge>
-                        <Badge>{LANGUAGE_LABELS[m.language]}</Badge>
-                        {m.isSelected && <Badge tone="success">Selecionada</Badge>}
-                      </div>
-                      <p className="whitespace-pre-wrap">{m.editedText ?? m.originalText}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <MessagesPanel influencerId={i.id} isDemo={i.isDemo} messages={prepared} />
             </CardContent>
           </Card>
 

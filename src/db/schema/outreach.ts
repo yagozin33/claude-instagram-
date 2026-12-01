@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { timestamps, users } from "./core";
 import { campaigns } from "./campaigns";
 import { messageLanguageEnum, messageStatusEnum, messageStyleEnum } from "./enums";
@@ -35,10 +36,19 @@ export const outreachMessages = pgTable(
     promptVersion: text("prompt_version").notNull(),
     inputTokens: integer("input_tokens"),
     outputTokens: integer("output_tokens"),
+    /** Etapa C: modelo do usuário usado (nulo em mensagens antigas ou se o modelo foi excluído). */
+    templateId: uuid("template_id").references((): AnyPgColumn => messageTemplates.id, { onDelete: "set null" }),
+    /** Marcadores que ficaram SEM dado (o texto mantém "[[marcador]]" para você completar). */
+    missingMarkers: text("missing_markers").array().notNull().default(sql`ARRAY[]::text[]`),
+    /** Origem de cada valor: perfil, agência ou IA (com o trecho real que fundamenta). */
+    personalization: jsonb("personalization").$type<Record<string, unknown>>(),
+    /** Hash das entradas — mesma entrada = reaproveita, sem nova chamada de IA. */
+    inputHash: text("input_hash"),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     ...timestamps,
   },
   (t) => [
+    index("outreach_inf_hash_idx").on(t.influencerId, t.inputHash),
     uniqueIndex("outreach_batch_style_uq").on(t.generationBatchId, t.style),
     uniqueIndex("outreach_batch_selected_uq").on(t.generationBatchId).where(sql`${t.isSelected}`),
     index("outreach_inf_idx").on(t.influencerId, t.createdAt),

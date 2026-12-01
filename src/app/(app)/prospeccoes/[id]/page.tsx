@@ -232,6 +232,11 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                       <Link href={`/influenciadores/${p.id}`} className="font-medium hover:text-primary">
                         @{p.username}
                       </Link>
+                      {tab === "qualificados" && (
+                        <Link href={`/influenciadores/${p.id}#mensagens`} className="ml-2 text-xs text-primary hover:underline">
+                          Preparar mensagens
+                        </Link>
+                      )}
                     </td>
                     <td className="py-2 text-right tabular-nums">{p.followers_count != null ? formatNumber(p.followers_count) : "—"}</td>
                     <td className="py-2 text-right tabular-nums">{p.engagement_rate != null ? formatPercent(p.engagement_rate) : "—"}</td>
