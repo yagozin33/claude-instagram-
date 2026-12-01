@@ -80,6 +80,14 @@ export const influencers = pgTable(
     /** Fila de análise com IA: preenchido = aguardando o worker. */
     analysisRequestedAt: timestamp("analysis_requested_at", { withTimezone: true }),
     analysisError: text("analysis_error"),
+    // ── Fase 6.3: atividade (resumo da última verificação) ──
+    activityStatus: text("activity_status").$type<"active" | "inactive" | "insufficient_data">(),
+    activityCheckedAt: timestamp("activity_checked_at", { withTimezone: true }),
+    activityRefreshRequestedAt: timestamp("activity_refresh_requested_at", { withTimezone: true }),
+    activityError: text("activity_error"),
+    /** Último registro MANUAL de Story (a API não fornece Stories de outras contas). */
+    storyStatus: text("story_status").$type<"present" | "absent">(),
+    storyObservedAt: timestamp("story_observed_at", { withTimezone: true }),
 
     source: dataSourceEnum("source").notNull(),
     isDemo: boolean("is_demo").notNull().default(false),
@@ -106,6 +114,8 @@ export const influencers = pgTable(
     index("influencers_priority_idx").on(t.priorityScore),
     index("influencers_discovered_idx").on(t.discoveredAt),
     index("influencers_analysis_queue_idx").on(t.analysisRequestedAt),
+    index("influencers_activity_queue_idx").on(t.activityRefreshRequestedAt),
+    index("influencers_activity_status_idx").on(t.activityStatus),
     index("influencers_username_trgm").using("gin", sql`${t.username} gin_trgm_ops`),
     index("influencers_full_name_trgm").using("gin", sql`${t.fullName} gin_trgm_ops`),
   ],
@@ -278,4 +288,44 @@ export const aiUsage = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("ai_usage_created_idx").on(t.createdAt), index("ai_usage_influencer_idx").on(t.influencerId)],
+);
+
+/**
+ * Verificações de atividade (Fase 6.3). Cada linha = uma verificação, com a fonte e a data.
+ * Stories: a API oficial não fornece Stories de outras contas → sempre "unavailable_api" aqui.
+ */
+export const activityChecks = pgTable(
+  "activity_checks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    influencerId: uuid("influencer_id")
+      .notNull()
+      .references(() => influencers.id, { onDelete: "cascade" }),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+    source: dataSourceEnum("source").notNull(),
+    lastPostAt: timestamp("last_post_at", { withTimezone: true }),
+    postsPerWeek: numeric("posts_per_week", { precision: 6, scale: 2, mode: "number" }),
+    postsWithDate: integer("posts_with_date").notNull().default(0),
+    windowDays: integer("window_days").notNull(),
+    classification: text("classification").$type<"active" | "inactive" | "insufficient_data">().notNull(),
+    storyStatus: text("story_status").$type<"unavailable_api">().notNull().default("unavailable_api"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [index("activity_checks_inf_idx").on(t.influencerId, t.checkedAt)],
+);
+
+/** Registros MANUAIS de Story feitos pelo usuário (nunca coletados automaticamente). */
+export const storyObservations = pgTable(
+  "story_observations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    influencerId: uuid("influencer_id")
+      .notNull()
+      .references(() => influencers.id, { onDelete: "cascade" }),
+    observedAt: timestamp("observed_at", { withTimezone: true }).notNull().defaultNow(),
+    hasStory: boolean("has_story").notNull(),
+    description: text("description"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [index("story_observations_inf_idx").on(t.influencerId, t.observedAt)],
 );

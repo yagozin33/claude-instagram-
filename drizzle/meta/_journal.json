@@ -71,6 +71,20 @@
       "when": 1796084725422,
       "tag": "0009_campaign_execution",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796087038853,
+      "tag": "0010_activity_and_budget",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796087039549,
+      "tag": "0011_rls_activity",
+      "breakpoints": true
     }
   ]
 }

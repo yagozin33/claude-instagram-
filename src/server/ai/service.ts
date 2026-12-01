@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/db";
-import { aiAnalyses, aiUsage, influencerPosts, influencers, statusHistory } from "@/db/schema";
+import { agencySettings, aiAnalyses, aiUsage, auditLog as aiUsageAudit, influencerPosts, influencers, statusHistory } from "@/db/schema";
 import { env } from "@/lib/env";
 import { childLogger } from "@/lib/logger";
 import { getAgencySettings } from "@/server/settings";
@@ -19,8 +19,10 @@ export class AiNotConfiguredError extends Error {
   }
 }
 export class BudgetExceededError extends Error {
-  constructor(public readonly spent: number, public readonly budget: number) {
-    super(`Teto mensal de IA atingido (US$ ${spent.toFixed(2)} de US$ ${budget.toFixed(2)}). Aumente AI_MONTHLY_BUDGET_USD ou aguarde o próximo mês.`);
+  constructor(public readonly spent: number, public readonly budget: number, public readonly nextEstimate = 0) {
+    super(
+      `Teto mensal de IA atingido: gasto de US$ ${spent.toFixed(2)} + próxima análise (~US$ ${nextEstimate.toFixed(4)}) passaria de US$ ${budget.toFixed(2)}. Nenhuma análise nova será feita até você aumentar o teto em Configurações ou o mês virar.`,
+    );
     this.name = "BudgetExceededError";
   }
 }
@@ -48,10 +50,48 @@ export async function getMonthlySpend(db: Database, now = new Date()) {
   return { costUsd: r.cost, calls: r.calls };
 }
 
-async function assertBudget(db: Database, budget: number | undefined) {
-  if (!budget) return;
+/** Teto efetivo: o definido em Configurações; se vazio, AI_MONTHLY_BUDGET_USD do servidor; se nenhum, sem teto. */
+export async function getEffectiveBudget(db: Database) {
+  const s = await getAgencySettings(db);
+  if (s.aiMonthlyBudgetUsd != null) return { budgetUsd: s.aiMonthlyBudgetUsd, source: "settings" as const };
+  const envBudget = env().AI_MONTHLY_BUDGET_USD;
+  return envBudget != null ? { budgetUsd: envBudget, source: "env" as const } : { budgetUsd: null, source: "none" as const };
+}
+
+/**
+ * Custo estimado da PRÓXIMA análise: o maior entre a média real recente e uma
+ * estimativa conservadora pela tabela de preços (4 mil tokens de entrada + 1,5 mil de saída).
+ */
+export async function estimateNextAnalysisCost(db: Database, model = env().AI_MODEL) {
+  const [r] = await db.execute<{ avg: number | null }>(sql`
+    SELECT avg(cost_usd)::float AS avg FROM (
+      SELECT cost_usd FROM ai_usage WHERE purpose = 'analysis' AND status = 'ok' ORDER BY created_at DESC LIMIT 20) x`);
+  const byPrice = estimateCostUsd(model, { inputTokens: 4000, outputTokens: 1500, cacheReadTokens: 0, cacheWriteTokens: 0 }) ?? 0;
+  return Math.max(r.avg ?? 0, byPrice);
+}
+
+export async function getBudgetStatus(db: Database, now = new Date()) {
+  const { budgetUsd, source } = await getEffectiveBudget(db);
+  const { costUsd } = await getMonthlySpend(db, now);
+  const nextEstimate = await estimateNextAnalysisCost(db);
+  const blocked = budgetUsd != null && costUsd + nextEstimate > budgetUsd;
+  return { budgetUsd, source, spentUsd: costUsd, nextEstimateUsd: nextEstimate, remainingUsd: budgetUsd != null ? Math.max(0, budgetUsd - costUsd) : null, blocked };
+}
+
+/** Bloqueio PREVENTIVO: não inicia uma análise que faria o gasto passar do teto. */
+async function assertBudget(db: Database, budgetOverride: number | undefined) {
+  const budget = budgetOverride ?? (await getEffectiveBudget(db)).budgetUsd ?? undefined;
+  if (budget == null) return;
   const { costUsd } = await getMonthlySpend(db);
-  if (costUsd >= budget) throw new BudgetExceededError(costUsd, budget);
+  const next = await estimateNextAnalysisCost(db);
+  if (costUsd + next > budget) throw new BudgetExceededError(costUsd, budget, next);
+}
+
+export async function setAiBudget(db: Database, value: number | null, actorId: string | null = null) {
+  if (value != null && (!Number.isFinite(value) || value <= 0 || value > 100_000)) throw new Error("Teto inválido: use um valor maior que zero (até US$ 100.000).");
+  const before = (await getAgencySettings(db)).aiMonthlyBudgetUsd;
+  await db.update(agencySettings).set({ aiMonthlyBudgetUsd: value }).where(eq(agencySettings.id, 1));
+  await db.insert(aiUsageAudit).values({ actorId, action: "ai.budget_updated", entityType: "agency_settings", entityId: "1", metadata: { before, after: value } });
 }
 
 export type AnalyzeResult =
@@ -129,7 +169,7 @@ export async function analyzeInfluencer(
     }
   }
 
-  await assertBudget(db, opts.budgetUsd ?? env().AI_MONTHLY_BUDGET_USD);
+  await assertBudget(db, opts.budgetUsd);
 
   const res = await analyzer.analyze(system, content);
   const costUsd = estimateCostUsd(res.model, res.usage);
@@ -289,8 +329,9 @@ export async function processAnalysisQueue(db: Database, analyzer: ProfileAnalyz
     return { id, ...r };
   } catch (err) {
     if (err instanceof BudgetExceededError) {
-      // Pausa a fila inteira até o próximo mês (ou aumento do teto).
-      await db.update(influencers).set({ analysisRequestedAt: new Date(now.getTime() + 60 * 60_000), analysisError: err.message }).where(eq(influencers.id, id));
+      // Teto atingido: o perfil continua na fila (sem marcar erro no perfil) e volta a ser tentado em 1 h.
+      // O bloqueio fica visível em Configurações e nas campanhas (getBudgetStatus).
+      await db.update(influencers).set({ analysisRequestedAt: new Date(now.getTime() + 60 * 60_000) }).where(eq(influencers.id, id));
       return { id, status: "failed" as const, kind: "budget", message: err.message, retryable: true };
     }
     await db.update(influencers).set({ analysisRequestedAt: null, analysisError: "Erro inesperado na análise." }).where(eq(influencers.id, id));
@@ -312,7 +353,8 @@ export async function getUsageSummary(db: Database, now = new Date()) {
     })
     .from(aiUsage)
     .where(gte(aiUsage.createdAt, since));
-  return { ...r, since, budgetUsd: env().AI_MONTHLY_BUDGET_USD ?? null, model: env().AI_MODEL, effort: env().AI_EFFORT };
+  const b = await getBudgetStatus(db, now);
+  return { ...r, since, budgetUsd: b.budgetUsd, budgetSource: b.source, budgetBlocked: b.blocked, nextEstimateUsd: b.nextEstimateUsd, model: env().AI_MODEL, effort: env().AI_EFFORT };
 }
 
 /** Verifica a chave consultando o modelo configurado (endpoint gratuito, não gera tokens). */

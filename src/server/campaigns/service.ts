@@ -24,6 +24,8 @@ export const CAMPAIGN_TRANSITIONS = {
   cancel: { from: ["draft", "running", "paused", "active"], to: "cancelled" },
   complete: { from: ["running"], to: "completed" },
   exhaust: { from: ["running"], to: "exhausted" },
+  /** Fase 6.3: reabrir exige confirmação e (no caso de meta atingida) uma nova meta. */
+  reopen: { from: ["completed", "exhausted"], to: "running" },
 } as const satisfies Record<string, { from: CampaignStatus[]; to: CampaignStatus }>;
 export type CampaignAction = keyof typeof CAMPAIGN_TRANSITIONS;
 
@@ -157,7 +159,7 @@ export async function transitionCampaign(db: Database, id: string, action: Campa
         statusReason: reason ?? null,
         startedAt: action === "start" ? now : undefined,
         pausedAt: action === "pause" ? now : undefined,
-        finishedAt: t.to === "cancelled" || t.to === "completed" || t.to === "exhausted" ? now : undefined,
+        finishedAt: t.to === "cancelled" || t.to === "completed" || t.to === "exhausted" ? now : action === "reopen" ? null : undefined,
       })
       .where(eq(campaigns.id, id))
       .returning();
@@ -233,8 +235,8 @@ export async function getCampaignProgress(db: Database, id: string) {
     JOIN campaign_influencers ci ON ci.influencer_id = u.influencer_id AND ci.campaign_id = ${id}
     JOIN campaigns c ON c.id = ci.campaign_id
     WHERE u.purpose = 'analysis' AND c.started_at IS NOT NULL AND u.created_at >= c.started_at`);
-  const profiles = await db.execute<{ id: string; username: string; full_name: string | null; followers_count: number | null; potential_score: number | null; qualification: string; qualification_detail: { failed: string[]; unknown: string[] } | null; added_at: string; hashtag: string | null }>(sql`
-    SELECT i.id, i.username, i.full_name, i.followers_count, i.potential_score, ci.qualification, ci.qualification_detail, ci.added_at, h.tag AS hashtag
+  const profiles = await db.execute<{ id: string; username: string; full_name: string | null; followers_count: number | null; potential_score: number | null; qualification: string; qualification_detail: { failed: string[]; unknown: string[] } | null; added_at: string; hashtag: string | null; activity_status: "active" | "inactive" | "insufficient_data" | null }>(sql`
+    SELECT i.id, i.username, i.full_name, i.followers_count, i.potential_score, ci.qualification, ci.qualification_detail, ci.added_at, h.tag AS hashtag, i.activity_status
     FROM campaign_influencers ci JOIN influencers i ON i.id = ci.influencer_id LEFT JOIN hashtags h ON h.id = ci.source_hashtag_id
     WHERE ci.campaign_id = ${id}
     ORDER BY CASE ci.qualification WHEN 'qualified' THEN 0 WHEN 'to_confirm' THEN 1 WHEN 'pending_analysis' THEN 2 ELSE 3 END, i.potential_score DESC NULLS LAST, ci.added_at

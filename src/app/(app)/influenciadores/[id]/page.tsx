@@ -16,6 +16,9 @@ import { AttributesForm } from "./attributes-form";
 import { AnalysisCard } from "@/components/ai/analysis-card";
 import { aiConfigured } from "@/server/ai/service";
 import { NotesPanel } from "./notes-panel";
+import { RecordStoryButton, RefreshActivityButton } from "@/components/activity/activity-controls";
+import { ACTIVITY_LABELS, getActivityHistory, STORY_API_NOTE, storyView } from "@/server/activity/service";
+import { getMetaStatus } from "@/server/meta/connection";
 import { ArchiveDeleteActions, RefreshDataButton, StatusSelect } from "./profile-actions";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +55,9 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
   const providerAvailable = avail.some((a) => a.available);
   const unavailableReason = avail.map((a) => (!a.available ? a.reason : null)).filter(Boolean)[0] ?? undefined;
   const aiReady = aiConfigured();
+  const [activity, meta] = await Promise.all([getActivityHistory(getDb(), i.id), getMetaStatus(getDb())]);
+  const story = storyView(i.storyStatus, i.storyObservedAt);
+  const lastCheck = activity.checks[0];
 
   return (
     <div className="space-y-6">
@@ -251,6 +257,55 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
                 <Row label="Adicionado em">{formatDateTime(i.discoveredAt)}</Row>
                 <Row label="Campanhas">{campaigns.length ? campaigns.map((c) => c.name).join(", ") : <span className="text-muted-foreground">Nenhuma</span>}</Row>
               </dl>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Atividade e Stories</CardTitle>
+              <CardDescription>Calculada só com as datas reais dos posts públicos (API oficial). Sem custo de IA.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <dl className="space-y-2.5">
+                <Row label="Situação">
+                  {i.activityStatus ? (
+                    <Badge tone={i.activityStatus === "active" ? "success" : i.activityStatus === "inactive" ? "warning" : "neutral"}>{ACTIVITY_LABELS[i.activityStatus]}</Badge>
+                  ) : (
+                    <span className="text-muted-foreground">Não verificada</span>
+                  )}
+                </Row>
+                <Row label="Último post">{lastCheck?.lastPostAt ? formatDateTime(lastCheck.lastPostAt) : i.lastPostAt ? formatDateTime(i.lastPostAt) : null}</Row>
+                <Row label="Frequência">{lastCheck?.postsPerWeek != null ? `${lastCheck.postsPerWeek.toLocaleString("pt-BR")} post(s)/semana (amostra de ${lastCheck.postsWithDate} posts recentes)` : null}</Row>
+                <Row label="Verificado em">{i.activityCheckedAt ? `${formatDateTime(i.activityCheckedAt)}${lastCheck ? ` · ${SOURCE_LABELS[lastCheck.source]} · janela de ${lastCheck.windowDays} dias` : ""}` : null}</Row>
+                <Row label="Story">
+                  <span className={story.kind === "unavailable" ? "text-muted-foreground" : undefined}>{story.label}</span>
+                  {i.storyObservedAt && <span className="block text-xs text-muted-foreground">Registrado em {formatDateTime(i.storyObservedAt)}</span>}
+                </Row>
+              </dl>
+              {i.activityError && <p className="rounded-md border border-warning/40 bg-warning/10 px-2 py-1.5 text-xs">{i.activityError}</p>}
+              {i.activityRefreshRequestedAt && <p className="text-xs text-muted-foreground">Na fila de verificação desde {formatDateTime(i.activityRefreshRequestedAt)}.</p>}
+              <p className="text-xs text-muted-foreground">{STORY_API_NOTE} Você pode registrar manualmente o que viu no perfil.</p>
+              <div className="flex flex-wrap gap-2">
+                <RefreshActivityButton id={i.id} queued={!!i.activityRefreshRequestedAt} disabledReason={meta.state !== "connected" ? "Conecte o Instagram em Configurações" : i.isDemo ? "Perfil de exemplo" : undefined} />
+                <RecordStoryButton id={i.id} />
+              </div>
+              {(activity.checks.length > 0 || activity.stories.length > 0) && (
+                <details className="rounded-md border border-border px-3 py-2">
+                  <summary className="cursor-pointer text-xs font-medium">Histórico de verificações ({activity.checks.length + activity.stories.length})</summary>
+                  <ol className="mt-2 space-y-2 text-xs">
+                    {[
+                      ...activity.checks.map((c) => ({ at: c.checkedAt, text: `${ACTIVITY_LABELS[c.classification]} · último post ${c.lastPostAt ? formatDate(c.lastPostAt) : "—"} · ${c.postsWithDate} post(s) com data · ${SOURCE_LABELS[c.source]} · Story: indisponível pela API` })),
+                      ...activity.stories.map((o) => ({ at: o.observedAt, text: `Story (manual): ${o.hasStory ? "ativo" : "sem Story"}${o.description ? ` — ${o.description}` : ""}` })),
+                    ]
+                      .sort((a, b) => b.at.getTime() - a.at.getTime())
+                      .map((e, k) => (
+                        <li key={k}>
+                          <span className="text-muted-foreground">{formatDateTime(e.at)}</span> · {e.text}
+                        </li>
+                      ))}
+                  </ol>
+                </details>
+              )}
             </CardContent>
           </Card>
 

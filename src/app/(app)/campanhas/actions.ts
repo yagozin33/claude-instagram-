@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { childLogger } from "@/lib/logger";
 import { requireAdmin } from "@/server/auth";
 import { CampaignStateError, CampaignValidationError, createCampaign, updateCampaign, type CampaignInput } from "@/server/campaigns/service";
-import { CampaignStartError, cancelCampaign, pauseCampaign, resumeCampaign, startCampaign } from "@/server/campaigns/orchestrator";
+import { CampaignStartError, cancelCampaign, pauseCampaign, reopenCampaign, resumeCampaign, startCampaign } from "@/server/campaigns/orchestrator";
 import { getMetaStatus } from "@/server/meta/connection";
 
 const log = childLogger("campaigns.actions");
@@ -89,6 +89,33 @@ export async function resumeCampaignAction(id: string): Promise<CampaignActionRe
     revalidatePath(`/campanhas/${id}`);
     return { ok: true, id: c.id, message: "Campanha retomada de onde parou." };
   } catch (err) {
+    return fail(err);
+  }
+}
+
+/**
+ * Reabre uma campanha concluída ou esgotada — chamada SOMENTE após confirmação no diálogo.
+ * Preserva histórico, vínculos e decisões; perfis já analisados não são reanalisados.
+ */
+export async function reopenCampaignAction(
+  id: string,
+  input: { targetCount: number; addHashtags?: string[]; recentRescanHours?: number | null },
+): Promise<CampaignActionResult> {
+  try {
+    const actor = await requireAdmin();
+    const parsed = z
+      .object({
+        targetCount: z.coerce.number().int(),
+        addHashtags: z.array(z.string().max(100)).max(30).optional(),
+        recentRescanHours: z.coerce.number().int().min(1).max(720).nullable().optional(),
+      })
+      .parse(input);
+    const c = await reopenCampaign(getDb(), z.uuid().parse(id), parsed, { metaConnected: await metaConnected() }, actor.id);
+    revalidatePath(`/campanhas/${id}`);
+    revalidatePath("/campanhas");
+    return { ok: true, id: c.id, message: "Campanha reaberta. O histórico foi preservado e a busca continua em segundo plano." };
+  } catch (err) {
+    if (err instanceof z.ZodError) return { ok: false, error: "Dados inválidos. Revise a meta e a releitura." };
     return fail(err);
   }
 }

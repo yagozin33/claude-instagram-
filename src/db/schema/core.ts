@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  numeric,
   bigserial,
   integer,
   jsonb,
@@ -50,6 +51,10 @@ export const agencySettings = pgTable("agency_settings", {
     .default(sql`ARRAY['fitness']::niche[]`),
   idealMinFollowers: integer("ideal_min_followers").notNull().default(10000),
   idealMaxFollowers: integer("ideal_max_followers").notNull().default(500000),
+  /** Teto mensal de gasto estimado com IA (USD). Vazio = usa AI_MONTHLY_BUDGET_USD do servidor, se houver. */
+  aiMonthlyBudgetUsd: numeric("ai_monthly_budget_usd", { precision: 10, scale: 2, mode: "number" }),
+  /** Perfil "ativo" = publicou nos últimos N dias (editável). */
+  activityWindowDays: integer("activity_window_days").notNull().default(30),
   updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
   ...timestamps,
 });

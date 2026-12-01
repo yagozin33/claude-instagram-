@@ -18,6 +18,7 @@ export type FilterState = {
   origem: string[];
   idioma: string[];
   genero: string[];
+  atividade: string[];
   email?: "sim" | "nao";
   ver: "ativos" | "rejeitados" | "todos";
   demo: boolean;
@@ -47,5 +48,5 @@ export function toQuery(f: Partial<FilterState>) {
 }
 
 export function emptyFilters(): FilterState {
-  return { nicho: [], pais: [], status: [], categoria: [], origem: [], idioma: [], genero: [], ver: "ativos", demo: false, ordem: "priority", dir: "desc" };
+  return { nicho: [], pais: [], status: [], categoria: [], origem: [], idioma: [], genero: [], atividade: [], ver: "ativos", demo: false, ordem: "priority", dir: "desc" };
 }

@@ -43,6 +43,7 @@ export async function saveAgencySettings(_prev: SettingsFormState, formData: For
     deprioritizedNiches: formData.getAll("deprioritizedNiches"),
     idealMinFollowers: formData.get("idealMinFollowers"),
     idealMaxFollowers: formData.get("idealMaxFollowers"),
+    activityWindowDays: formData.get("activityWindowDays") || undefined,
   };
 
   const parsed = agencySettingsSchema.safeParse(input);

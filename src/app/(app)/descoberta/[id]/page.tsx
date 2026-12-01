@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDb } from "@/db";
-import { NICHE_LABELS, type Niche } from "@/lib/domain/labels";
+import { ACTIVITY_LABELS, NICHE_LABELS, type Niche } from "@/lib/domain/labels";
 import { formatCompact, formatDateTime, formatNumber, formatPercent } from "@/lib/utils";
 import { getSessionDetail } from "@/server/discovery/sessions";
 
@@ -178,6 +178,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                   <span className="flex shrink-0 items-center gap-3 tabular-nums text-muted-foreground">
                     {i.followersCount != null && <span>{formatCompact(i.followersCount)} seg.</span>}
                     {i.engagementRate != null && <span>{formatPercent(i.engagementRate)}</span>}
+                    {i.activityStatus && <span title="Calculada pelas datas dos posts públicos">{ACTIVITY_LABELS[i.activityStatus]}</span>}
                     <Badge tone={r.isNew ? "success" : "info"}>{r.isNew ? "Novo" : "Já na base"}</Badge>
                   </span>
                 </li>

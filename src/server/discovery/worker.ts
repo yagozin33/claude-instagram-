@@ -2,6 +2,8 @@ import type { Database } from "@/db";
 import { childLogger } from "@/lib/logger";
 import { aiConfigured, getAnalyzer, processAnalysisQueue } from "@/server/ai/service";
 import { runCampaignTick } from "@/server/campaigns/orchestrator";
+import { processActivityQueue } from "@/server/activity/service";
+import { saveProviderProfile } from "@/server/influencers/service";
 import { makeMetaEngineDeps } from "./deps";
 import { runWorkerTick } from "./engine";
 
@@ -15,6 +17,8 @@ const BUSY_MS = 100;
  */
 export function startDiscoveryWorker(db: Database) {
   let stopped = false;
+  /** Pausa da fila de atividade após limite da Meta (evita insistir e ser bloqueado). */
+  let activityBackoffUntil = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const loop = async () => {
     if (stopped) return;
@@ -30,6 +34,18 @@ export function startDiscoveryWorker(db: Database) {
       if (r) {
         log.info({ sessionId: r.sessionId, action: r.action, detail: r.detail }, "step");
         if (r.action !== "idle") delay = BUSY_MS;
+      }
+      // Fila de atualização de atividade (Business Discovery; sem custo de IA).
+      if (Date.now() >= activityBackoffUntil) {
+        const deps = await makeMetaEngineDeps(db);
+        if (deps) {
+          const act = await processActivityQueue(db, deps.profiles, (_u, p) => saveProviderProfile(db, p, { source: "meta_business_discovery" }));
+          if (act) {
+            log.info({ influencerId: act.id, status: act.status }, "activity step");
+            if (act.status === "rate_limited") activityBackoffUntil = Date.now() + 60 * 60_000;
+            else delay = BUSY_MS;
+          }
+        }
       }
       // Fila de análise com IA (só com a chave configurada).
       if (aiConfigured()) {

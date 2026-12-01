@@ -184,6 +184,8 @@ export async function mergeInto(tx: Tx, targetId: string, sourceId: string) {
     "notes",
     "contact_events",
     "outreach_messages",
+    "activity_checks",
+    "story_observations",
   ]) {
     await tx.execute(sql`UPDATE ${sql.identifier(table)} SET influencer_id = ${targetId} WHERE influencer_id = ${sourceId}`);
   }

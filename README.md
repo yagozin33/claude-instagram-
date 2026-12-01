@@ -206,6 +206,24 @@ Os novos status foram **acrescentados** ao enum, sem renomear nem apagar nada. N
 - **Robustez:** a reserva com `SKIP LOCKED` permite vários workers. Um worker que cai é substituído quando a reserva vence (2 min), e a busca retoma do cursor salvo.
 - As sessões de campanha aparecem em Descoberta como "Controlada pela campanha". A **descoberta avulsa** segue igual.
 
+### 6.3: país, orçamento de IA, reabertura e atividade
+- **País (Brasil):** com evidência de Brasil (localização na bio, legenda ou informada por você), o perfil **atende**. Com outro país identificado, **não atende**. Sem evidência, fica **"a confirmar"**. O idioma português **não** define a nacionalidade, e a IA não pode afirmar um país sem citar a evidência; sem ela, o país inferido é descartado.
+- **Teto mensal de IA** em Configurações → IA (tem prioridade sobre `AI_MONTHLY_BUDGET_USD`; toda alteração é auditada). O bloqueio é **preventivo**: antes de cada análise, soma o gasto do mês com a estimativa da próxima chamada (a maior entre a média real recente e o preço público para 4.000 tokens de entrada e 1.500 de saída). Se o limite for ultrapassado, nada é chamado. Os perfis continuam na fila **sem erro** e são tentados de novo a cada hora. A campanha mostra o motivo, e Configurações mostra um aviso. Análises válidas continuam sendo reaproveitadas.
+- **Reabrir campanha** (concluída ou esgotada), com confirmação em duas etapas:
+  - **Concluída:** exige uma nova meta, maior que o número de qualificados.
+  - **Esgotada:** exige hashtags novas ou releitura.
+  - **Preservado:** histórico, vínculos, decisões e sessões anteriores. Perfis não são duplicados nem reanalisados.
+  - **Novas fontes:** só as hashtags novas abrem uma sessão nova.
+  - **Auditoria:** `campaign.reopen` e `campaign.reopen_details` registram a meta anterior e a nova e as hashtags adicionadas.
+  - **Requisito:** a conta do Instagram precisa estar conectada.
+- **Atividade (sem custo de IA):**
+  - **Quando é verificada:** sempre que o perfil passa pela Business Discovery (descoberta, "Atualizar dados" ou "Verificar atividade", individual ou em massa).
+  - **O que é registrado:** último post, frequência (pela amostra), classificação (Ativo, Inativo ou Dados insuficientes, com janela configurável em Configurações, padrão de 30 dias), fonte e data.
+  - **Histórico:** cada verificação fica salva.
+  - **Limites da Meta:** a fila respeita o limite de uso. Em "limite atingido", o perfil volta para a fila depois de 1 hora. Perfil privado ou sem dados públicos fica com o aviso, sem verificação inventada.
+- **Stories:** a API não fornece Stories de outras contas, então o sistema mostra "Indisponível pela API". O **registro manual** (com descrição opcional) fica marcado como manual, vale por 24 h e entra no histórico e na auditoria.
+- **Onde aparece:** cartão "Atividade e Stories" no perfil, coluna e filtro "Atividade" na lista, coluna na campanha e nos resultados da descoberta.
+
 ## Métricas do painel (definições)
 
 | Indicador | Definição |
@@ -234,7 +252,7 @@ dia (7 e 30 dias), semana (90 dias) ou mês (12 meses e "Tudo") no fuso `APP_TIM
 | 3 | Gestão de influenciadores e importação CSV/Excel | ✅ |
 | 4 | Descoberta por hashtag no Instagram (Meta Graph API) | ✅ |
 | 5 | Análise e score com IA (Claude) | ✅ |
-| 6 | Prospecção inteligente: 6.0 status ✅ · 6.1 campanhas ✅ · 6.2 execução em segundo plano ✅ · 6.3–6.8 em andamento | Em andamento |
+| 6 | Prospecção inteligente: 6.0 status ✅ · 6.1 campanhas ✅ · 6.2 execução em segundo plano ✅ · 6.3 país, orçamento, reabertura e atividade ✅ · 6.4–6.8 em andamento | Em andamento |
 | 7 | CRM de prospecção e campanhas | |
 | 8 | Análises avançadas e relatórios | |
 | Futura | Autenticação multiusuário (Supabase Auth) e equipe | Adiada |

@@ -104,3 +104,8 @@ export const INTEGRATION_STATUS_LABELS = {
   error: "Erro",
   disabled: "Desativada",
 } as const;
+
+// ─── Atividade (Fase 6.3) ───
+export const ACTIVITY_STATUSES = ["active", "inactive", "insufficient_data"] as const;
+export type ActivityStatus = (typeof ACTIVITY_STATUSES)[number];
+export const ACTIVITY_LABELS: Record<ActivityStatus, string> = { active: "Ativo", inactive: "Inativo", insufficient_data: "Dados insuficientes" };

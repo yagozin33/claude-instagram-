@@ -21,6 +21,7 @@ type Settings = {
   deprioritizedNiches: Niche[];
   idealMinFollowers: number;
   idealMaxFollowers: number;
+  activityWindowDays: number;
 };
 
 const initial: SettingsFormState = { status: "idle" };
@@ -90,6 +91,14 @@ export function AgencyForm({ settings }: { settings: Settings }) {
           </Field>
           <Field label="Seguidores — máximo ideal" htmlFor="idealMaxFollowers" error={err("idealMaxFollowers")}>
             <Input id="idealMaxFollowers" name="idealMaxFollowers" type="number" min={1} step={1000} defaultValue={v("idealMaxFollowers")} />
+          </Field>
+          <Field
+            label="Janela de atividade (dias)"
+            htmlFor="activityWindowDays"
+            error={err("activityWindowDays")}
+            hint="Perfil “ativo” = publicou ao menos um post nesse período. Só vale para as próximas verificações."
+          >
+            <Input id="activityWindowDays" name="activityWindowDays" type="number" min={1} max={365} defaultValue={v("activityWindowDays")} />
           </Field>
         </div>
       </fieldset>

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { childLogger } from "@/lib/logger";
-import { AiNotConfiguredError, analyzeInfluencer, BudgetExceededError, getAnalyzer, requestAllUnanalyzed, requestAnalysis, verifyAi } from "@/server/ai/service";
+import { AiNotConfiguredError, analyzeInfluencer, BudgetExceededError, getAnalyzer, requestAllUnanalyzed, requestAnalysis, setAiBudget, verifyAi } from "@/server/ai/service";
 import { requireAdmin } from "@/server/auth";
 import { parseInfluencerFilters } from "@/server/influencers/filters";
 import { idsMatching } from "@/server/influencers/service";
@@ -75,6 +75,22 @@ export async function verifyAiAction(): Promise<Result> {
     await requireAdmin();
     const r = await verifyAi();
     return r.ok ? { ok: true, message: `Chave válida · modelo ${r.model} disponível.` } : { ok: false, error: r.message };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Define (ou remove, com null) o teto mensal de IA. Fica registrado no histórico de auditoria. */
+export async function setAiBudgetAction(value: string): Promise<Result> {
+  try {
+    const actor = await requireAdmin();
+    const raw = value.trim().replace(",", ".");
+    const n = raw === "" ? null : Number(raw);
+    if (n != null && (!Number.isFinite(n) || n <= 0 || n > 100_000)) return { ok: false, error: "Informe um valor maior que zero (até US$ 100.000) ou deixe vazio para remover." };
+    await setAiBudget(getDb(), n == null ? null : Math.round(n * 100) / 100, actor.id);
+    revalidatePath("/configuracoes");
+    revalidatePath("/campanhas");
+    return { ok: true, message: n == null ? "Teto removido. Se existir AI_MONTHLY_BUDGET_USD no servidor, ele volta a valer." : `Teto mensal definido: US$ ${n.toFixed(2)}.` };
   } catch (err) {
     return fail(err);
   }

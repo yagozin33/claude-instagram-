@@ -21,6 +21,7 @@ import { childLogger } from "@/lib/logger";
 import type { ProfileDataProvider, ProviderProfile } from "@/server/providers/types";
 import { buildInfluencerOrder, buildInfluencerWhere, type InfluencerFilters } from "./filters";
 import { upsertInfluencer, type InfluencerRow } from "./repository";
+import { recordActivityCheck } from "@/server/activity/service";
 
 const log = childLogger("influencers.service");
 export const PAGE_SIZE = 50;
@@ -264,6 +265,8 @@ export async function saveProviderProfile(
     postsSaved++;
   }
 
+  // Fase 6.3: toda obtenção de dados públicos registra uma verificação de atividade (sem custo de IA).
+  await recordActivityCheck(db, influencer.id, p.posts, opts.metricsSource ?? opts.source, { actorId: opts.actorId ?? null });
   // Fase 6: obter dados públicos não muda mais o status (continua "Descoberto").
   return { influencer, created, postsSaved };
 }

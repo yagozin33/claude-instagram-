@@ -14,11 +14,12 @@ import { averageAnalysisCost, campaignHistory, canTransition, getCampaign, getCa
 import { AutoRefresh } from "@/components/discovery/auto-refresh";
 import { CampaignControls, type StartPreview } from "@/components/campaigns/campaign-controls";
 import { Badge } from "@/components/ui/badge";
-import { aiConfigured, getMonthlySpend } from "@/server/ai/service";
+import { aiConfigured, getBudgetStatus } from "@/server/ai/service";
 import { getQuotaUsage } from "@/server/discovery/quota";
 import { getMetaStatus } from "@/server/meta/connection";
 import { env } from "@/lib/env";
 import { FILTERS, type FilterKey } from "@/lib/campaigns/filter-registry";
+import { ACTIVITY_LABELS } from "@/lib/domain/labels";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Campanha" };
@@ -33,11 +34,22 @@ const ACTION_LABELS: Record<string, string> = {
   "campaign.complete": "Meta atingida",
   "campaign.exhaust": "Fontes esgotadas",
   "campaign.cancelled": "Campanha cancelada",
+  "campaign.reopen": "Campanha reaberta",
+  "campaign.reopen_details": "Reabertura: nova meta e fontes",
 };
 const FIELD_LABELS: Record<string, string> = {
   name: "nome", description: "descrição", targetCount: "meta", hashtags: "hashtags", filters: "filtros",
   dailyContactLimit: "limite diário", communicationGuidelines: "diretrizes", recentRescanHours: "releitura",
 };
+
+function reopenSummary(m: Record<string, unknown> | null | undefined) {
+  if (!m) return null;
+  const parts = [`Meta ${m.previousTarget ?? "—"} → ${m.newTarget}`];
+  const tags = (m.addedHashtags as string[] | undefined) ?? [];
+  if (tags.length) parts.push(`novas hashtags: ${tags.map((t) => `#${t}`).join(", ")}`);
+  if (m.recentRescanHours) parts.push(`releitura a cada ${m.recentRescanHours} h`);
+  return parts.join(" · ");
+}
 
 export default async function CampaignPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ editar?: string }> }) {
   const { id } = await params;
@@ -46,7 +58,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
   const c = await getCampaign(db, id);
   if (!c) notFound();
   const editing = (await searchParams).editar === "1" && c.editable;
-  const [history, progress, meta, avg, spend] = await Promise.all([campaignHistory(db, id), getCampaignProgress(db, id), getMetaStatus(db), averageAnalysisCost(db), getMonthlySpend(db)]);
+  const [history, progress, meta, avg, spend] = await Promise.all([campaignHistory(db, id), getCampaignProgress(db, id), getMetaStatus(db), averageAnalysisCost(db), getBudgetStatus(db)]);
   const quota = meta.state === "connected" ? await getQuotaUsage(db, meta.igUserId) : null;
   const preview: StartPreview = {
     metaConnected: meta.state === "connected",
@@ -56,8 +68,13 @@ export default async function CampaignPage({ params, searchParams }: { params: P
     quotaRemaining: quota?.remaining ?? null,
     avgAnalysisCostUsd: avg.avgUsd,
     analysisSamples: avg.samples,
-    monthlyBudgetUsd: env().AI_MONTHLY_BUDGET_USD ?? null,
-    monthSpentUsd: spend.costUsd,
+    monthlyBudgetUsd: spend.budgetUsd,
+    monthSpentUsd: spend.spentUsd,
+    budgetBlocked: spend.blocked,
+    qualified: progress.counts.qualified,
+    currentTarget: c.targetCount,
+    currentHashtags: c.hashtags,
+    recentRescanHours: c.recentRescanHours,
     aiModel: env().AI_MODEL,
   };
   const running = c.status === "running";
@@ -180,6 +197,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                   <th className="pb-2 text-right font-medium">Seguidores</th>
                   <th className="pb-2 text-right font-medium">Score</th>
                   <th className="pb-2 pl-4 text-left font-medium">Qualificação</th>
+                  <th className="pb-2 text-left font-medium">Atividade</th>
                   <th className="pb-2 text-left font-medium">Origem</th>
                 </tr>
               </thead>
@@ -196,6 +214,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                     <td className="py-2 pl-4">
                       <QualificationBadge q={p.qualification} detail={p.qualification_detail} />
                     </td>
+                    <td className="py-2 text-xs">{p.activity_status ? ACTIVITY_LABELS[p.activity_status] : <span className="text-muted-foreground">—</span>}</td>
                     <td className="py-2 text-xs text-muted-foreground">{p.hashtag ? `#${p.hashtag}` : "—"}</td>
                   </tr>
                 ))}
@@ -283,6 +302,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                   <li key={i}>
                     <p className="font-medium">{ACTION_LABELS[h.action] ?? h.action}</p>
                     {changed.length > 0 && <p className="text-xs text-muted-foreground">Alterou: {changed.map((k) => FIELD_LABELS[k] ?? k).join(", ")}</p>}
+                    {h.action === "campaign.reopen_details" && <p className="text-xs text-muted-foreground">{reopenSummary(h.metadata)}</p>}
                     <p className="text-xs text-muted-foreground">{formatDateTime(h.created_at)}</p>
                   </li>
                 );

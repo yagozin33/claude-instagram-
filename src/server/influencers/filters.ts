@@ -38,6 +38,7 @@ export const influencerFiltersSchema = z.object({
   origem: many(SOURCES),
   idioma: many(["pt", "es", "en"] as const),
   genero: many(["female", "male", "other", "unknown"] as const),
+  atividade: many(["active", "inactive", "insufficient_data", "none"] as const),
   email: z.enum(["sim", "nao"]).optional().catch(undefined),
   ver: z.enum(["ativos", "rejeitados", "todos"]).catch("ativos"),
   demo: z.preprocess((v) => v === "1" || v === true, z.boolean()),
@@ -111,6 +112,10 @@ export function buildInfluencerWhere(f: InfluencerFilters): SQL | undefined {
   if (f.origem.length) c.push(inArray(influencers.source, f.origem));
   if (f.idioma.length) c.push(inArray(influencers.language, f.idioma));
   if (f.genero.length) c.push(inArray(influencers.gender, f.genero));
+  if (f.atividade.length) {
+    const known = f.atividade.filter((x) => x !== "none") as ("active" | "inactive" | "insufficient_data")[];
+    c.push(or(known.length ? inArray(influencers.activityStatus, known) : undefined, f.atividade.includes("none") ? isNull(influencers.activityStatus) : undefined));
+  }
   if (f.email === "sim") c.push(isNotNull(influencers.publicEmail));
   if (f.email === "nao") c.push(isNull(influencers.publicEmail));
   return and(...c);
@@ -141,6 +146,6 @@ export function buildInfluencerOrder(f: InfluencerFilters): SQL[] {
 export function activeFilterCount(f: InfluencerFilters) {
   let n = 0;
   for (const k of ["seg_min", "seg_max", "eng_min", "eng_max", "score_min", "score_max", "cidade", "tag", "email"] as const) if (f[k] != null) n++;
-  for (const k of ["nicho", "pais", "status", "categoria", "origem", "idioma", "genero"] as const) if (f[k].length) n++;
+  for (const k of ["nicho", "pais", "status", "categoria", "origem", "idioma", "genero", "atividade"] as const) if (f[k].length) n++;
   return n;
 }

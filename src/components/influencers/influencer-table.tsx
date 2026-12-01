@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, ChevronDown, Loader2, Sparkles, Tags, Trash2, Undo2, XCircle } from "lucide-react";
+import { Activity, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, ChevronDown, Loader2, Sparkles, Tags, Trash2, Undo2, XCircle } from "lucide-react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { SELECTABLE_STATUSES, NICHES, NICHE_LABELS, STATUS_LABELS, type InfluencerStatus, type Niche } from "@/lib/domain/labels";
+import { ACTIVITY_LABELS, SELECTABLE_STATUSES, NICHES, NICHE_LABELS, STATUS_LABELS, type ActivityStatus, type InfluencerStatus, type Niche } from "@/lib/domain/labels";
+import { requestActivityRefreshAction } from "@/app/(app)/influenciadores/activity-actions";
 import { cn, formatCompact, formatDate, formatPercent } from "@/lib/utils";
 
 export type TableRow = {
@@ -36,6 +37,8 @@ export type TableRow = {
   discoveredAt: Date;
   archivedAt: Date | null;
   tags: string[];
+  activityStatus: ActivityStatus | null;
+  activityRefreshRequestedAt: Date | null;
 };
 
 type Props = { rows: TableRow[]; total: number; filters: FilterState; page: number; pageCount: number };
@@ -125,6 +128,7 @@ export function InfluencerTable({ rows, total, filters, page, pageCount }: Props
                 </Link>
               </th>
               <th className="px-3 py-2.5 text-left font-medium">Status</th>
+              <th className="px-3 py-2.5 text-left font-medium">Atividade</th>
               <th className="px-3 py-2.5 text-left font-medium">Origem</th>
               <th className="px-3 py-2.5 text-left font-medium">
                 <Link href={sortHref("discovered")} scroll={false} className={cn("inline-flex items-center gap-1 hover:text-foreground", filters.ordem === "discovered" && "text-foreground")}>
@@ -186,6 +190,13 @@ export function InfluencerTable({ rows, total, filters, page, pageCount }: Props
                   </td>
                   <td className="px-3 py-2.5">
                     <StatusBadge status={r.status} />
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-xs">
+                    {r.activityStatus ? (
+                      <Badge tone={r.activityStatus === "active" ? "success" : r.activityStatus === "inactive" ? "warning" : "neutral"}>{ACTIVITY_LABELS[r.activityStatus]}</Badge>
+                    ) : (
+                      <Unavailable label={r.activityRefreshRequestedAt ? "Na fila" : "—"} />
+                    )}
                   </td>
                   <td className="px-3 py-2.5">
                     <SourceBadge source={r.source} />
@@ -276,6 +287,25 @@ export function InfluencerTable({ rows, total, filters, page, pageCount }: Props
               }
             >
               <Sparkles /> Analisar com IA
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={pending}
+              title="Busca a data dos posts públicos pela API oficial (sem custo de IA)"
+              onClick={() =>
+                start(async () => {
+                  const res = await requestActivityRefreshAction(allMatching ? { query } : { ids: [...selected] });
+                  if (res.ok) {
+                    toast("success", res.message);
+                    setSelected(new Set());
+                    setAllMatching(false);
+                    router.refresh();
+                  } else toast("error", res.error);
+                })
+              }
+            >
+              <Activity /> Verificar atividade
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setDialog("categorize")} disabled={pending}>
               <Tags /> Categorizar

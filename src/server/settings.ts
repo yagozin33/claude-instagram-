@@ -18,6 +18,8 @@ export const agencySettingsSchema = z
     deprioritizedNiches: z.array(z.enum(NICHES)),
     idealMinFollowers: z.coerce.number().int().min(0, "Valor inválido"),
     idealMaxFollowers: z.coerce.number().int().min(1, "Valor inválido"),
+    /** Fase 6.3 — opcional para manter compatível com formulários antigos. */
+    activityWindowDays: z.coerce.number().int("Use um número inteiro").min(1, "Mínimo 1 dia").max(365, "Máximo 365 dias").optional(),
   })
   .refine((v) => v.idealMaxFollowers > v.idealMinFollowers, {
     path: ["idealMaxFollowers"],

@@ -5,14 +5,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
-import { CATEGORY_LABELS, SELECTABLE_STATUSES, LANGUAGE_LABELS, NICHES, NICHE_LABELS, SOURCE_LABELS, STATUS_LABELS } from "@/lib/domain/labels";
+import { CATEGORY_LABELS, SELECTABLE_STATUSES, LANGUAGE_LABELS, NICHES, NICHE_LABELS, SOURCE_LABELS, STATUS_LABELS, ACTIVITY_LABELS } from "@/lib/domain/labels";
 import { cn } from "@/lib/utils";
 import { countryName, emptyFilters, toQuery, type FilterState } from "./query";
 export { countryName, emptyFilters, toQuery, type FilterState };
 
 
 
-const ARRAY_KEYS = ["nicho", "pais", "status", "categoria", "origem", "idioma", "genero"] as const;
+const ARRAY_KEYS = ["nicho", "pais", "status", "categoria", "origem", "idioma", "genero", "atividade"] as const;
+const ACTIVITY_OPTIONS = { ...ACTIVITY_LABELS, none: "Não verificada" };
 const GENDER_LABELS = { female: "Feminino", male: "Masculino", other: "Outro", unknown: "Não informado" };
 const CAT_OPTIONS = { high: CATEGORY_LABELS.high, medium: CATEGORY_LABELS.medium, low: CATEGORY_LABELS.low, none: "Sem análise" };
 
@@ -112,6 +113,7 @@ export function FilterBar({ filters, countries, hasDemo }: { filters: FilterStat
               onToggle={(v) => toggle("genero", v)}
             />
             <Chips label="Idioma" options={LANGUAGE_LABELS} selected={draft.idioma} onToggle={(v) => toggle("idioma", v)} />
+            <Chips label="Atividade" options={ACTIVITY_OPTIONS} selected={draft.atividade} onToggle={(v) => toggle("atividade", v)} />
             <Chips
               label="Origem"
               options={Object.fromEntries(Object.entries(SOURCE_LABELS).filter(([k]) => k !== "demo"))}
@@ -229,6 +231,7 @@ function buildChips(f: FilterState): Chip[] {
     categoria: (v) => CAT_OPTIONS[v as keyof typeof CAT_OPTIONS] ?? v,
     origem: (v) => SOURCE_LABELS[v as keyof typeof SOURCE_LABELS] ?? v,
     idioma: (v) => LANGUAGE_LABELS[v as keyof typeof LANGUAGE_LABELS] ?? v,
+    atividade: (v) => ACTIVITY_OPTIONS[v as keyof typeof ACTIVITY_OPTIONS] ?? v,
     genero: (v) => GENDER_LABELS[v as keyof typeof GENDER_LABELS] ?? v,
   };
   for (const k of ARRAY_KEYS)

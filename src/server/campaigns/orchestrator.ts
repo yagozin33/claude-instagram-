@@ -4,7 +4,10 @@ import { campaignInfluencers, campaigns, influencers, searchSessions } from "@/d
 import { evaluateFilters, isKnownNiche, readFilterValues, type FilterValues } from "@/lib/campaigns/filter-registry";
 import { childLogger } from "@/lib/logger";
 import { changeSessionState, createSession } from "@/server/discovery/sessions";
-import { transitionCampaign } from "./service";
+import { getBudgetStatus } from "@/server/ai/service";
+import { auditLog } from "@/db/schema";
+import { isValidHashtag, normalizeHashtag } from "@/lib/domain/instagram";
+import { CampaignStateError, transitionCampaign } from "./service";
 
 const log = childLogger("campaigns.orchestrator");
 
@@ -257,9 +260,14 @@ export async function runCampaignStep(db: Database, claimed: Campaign, deps: Cam
   }
 
   if (pendingAnalysis > 0) {
+    const budget = deps.aiConfigured ? await getBudgetStatus(db, now) : null;
     await release(db, c.id, {
       nextRunAt: new Date(now.getTime() + CAMPAIGN_POLL_MS),
-      waitingReason: deps.aiConfigured ? `${pendingAnalysis} perfil(is) aguardando análise com IA.` : `IA não configurada: ${pendingAnalysis} perfil(is) aguardam análise para serem qualificados.`,
+      waitingReason: !deps.aiConfigured
+        ? `IA não configurada: ${pendingAnalysis} perfil(is) aguardam análise para serem qualificados.`
+        : budget?.blocked
+          ? `Teto mensal de IA atingido (US$ ${budget.spentUsd.toFixed(2)} de US$ ${budget.budgetUsd!.toFixed(2)}): ${pendingAnalysis} perfil(is) aguardam análise. Aumente o teto em Configurações para continuar.`
+          : `${pendingAnalysis} perfil(is) aguardando análise com IA.`,
     });
     return { ...base, action: "waiting", detail: "análise" };
   }
@@ -302,4 +310,52 @@ export async function runCampaignTick(db: Database, deps: CampaignStepDeps) {
     await release(db, c.id, { nextRunAt: new Date((deps.now ?? new Date()).getTime() + 60_000), waitingReason: "Erro temporário; nova tentativa em 1 minuto." });
     return null;
   }
+}
+
+// ─── Reabrir (Fase 6.3) ────────────────────────────────────────────────────
+
+export type ReopenInput = { targetCount: number; addHashtags?: string[]; recentRescanHours?: number | null };
+
+/**
+ * Reabre uma campanha concluída/esgotada, SOMENTE por confirmação do usuário.
+ * - preserva histórico, sessões, vínculos e decisões (nada é apagado);
+ * - perfis já vinculados não são duplicados e análises válidas não são refeitas;
+ * - meta atingida exige NOVA meta maior que os qualificados atuais;
+ * - campanha esgotada exige hashtags novas ou releitura configurada (senão esgotaria de novo).
+ */
+export async function reopenCampaign(db: Database, id: string, input: ReopenInput, checks: StartChecks, actorId: string | null = null) {
+  if (!checks.metaConnected) throw new CampaignStartError("Conecte a conta profissional do Instagram em Configurações antes de reabrir.");
+  const [c] = await db.select().from(campaigns).where(eq(campaigns.id, id));
+  if (!c) throw new CampaignStateError("Campanha não encontrada.");
+  if (c.status !== "completed" && c.status !== "exhausted") throw new CampaignStateError("Só campanhas concluídas ou esgotadas podem ser reabertas.");
+
+  const [{ n: qualified }] = await db.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM campaign_influencers WHERE campaign_id = ${id} AND qualified`);
+  const target = Number(input.targetCount);
+  if (!Number.isInteger(target) || target < 1 || target > 100_000) throw new CampaignStartError("Informe uma meta válida (número inteiro).");
+  if (target <= qualified)
+    throw new CampaignStartError(`A nova meta precisa ser maior que os ${qualified} perfis já qualificados${c.status === "completed" ? " (a meta anterior já foi atingida)" : ""}.`);
+
+  const added = [...new Set((input.addHashtags ?? []).map(normalizeHashtag).filter(Boolean))];
+  const invalid = added.filter((t) => !isValidHashtag(t));
+  if (invalid.length) throw new CampaignStartError(`Hashtags inválidas: ${invalid.map((t) => `#${t}`).join(", ")}`);
+  const newTags = added.filter((t) => !c.hashtags.includes(t));
+  const rescan = input.recentRescanHours === undefined ? c.recentRescanHours : input.recentRescanHours;
+  if (rescan != null && (!Number.isInteger(rescan) || rescan < 1 || rescan > 168)) throw new CampaignStartError("Intervalo de releitura inválido (1 a 168 horas).");
+  if (c.status === "exhausted" && newTags.length === 0 && !rescan)
+    throw new CampaignStartError("A campanha esgotou as fontes atuais: adicione hashtags novas ou configure a releitura de posts recentes para reabrir.");
+
+  await db.update(campaigns).set({ targetCount: target, hashtags: [...c.hashtags, ...newTags], recentRescanHours: rescan ?? null }).where(eq(campaigns.id, id));
+  const row = await transitionCampaign(db, id, "reopen", actorId, "Reaberta por você");
+  await db.insert(auditLog).values({
+    actorId,
+    action: "campaign.reopen_details",
+    entityType: "campaign",
+    entityId: id,
+    metadata: { fromStatus: c.status, previousTarget: c.targetCount, newTarget: target, qualifiedAtReopen: qualified, addedHashtags: newTags, recentRescanHours: rescan ?? null },
+  });
+  if (newTags.length) {
+    await createSession(db, { name: `${c.name} · novas hashtags`, hashtags: newTags, filters: sessionFiltersFor(readFilterValues(c.filters), { includeTop: true }), campaignId: id, start: true });
+  }
+  await db.update(campaigns).set({ nextRunAt: new Date(), waitingReason: null, leaseUntil: null }).where(eq(campaigns.id, id));
+    return row;
 }

@@ -1,8 +1,10 @@
 "use client";
 
-import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
-import { useTransition } from "react";
-import { verifyAiAction } from "@/app/(app)/influenciadores/ai-actions";
+import { AlertTriangle, CheckCircle2, Loader2, Save, ShieldCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { Input, Label } from "@/components/ui/field";
+import { setAiBudgetAction, verifyAiAction } from "@/app/(app)/influenciadores/ai-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -16,6 +18,9 @@ type Usage = {
   cacheReadTokens: number;
   costUsd: number;
   budgetUsd: number | null;
+  budgetSource: "settings" | "env" | "none";
+  budgetBlocked: boolean;
+  nextEstimateUsd: number;
   model: string;
   effort: string;
 };
@@ -67,6 +72,13 @@ export function AiSettingsCard({ configured, usage, queued }: { configured: bool
         <Stat label="Tokens de entrada" value={nf(usage.inputTokens + usage.cacheReadTokens)} hint={`${nf(usage.cacheReadTokens)} via cache (mais barato)`} />
         <Stat label="Tokens de saída" value={nf(usage.outputTokens)} hint={queued ? `${queued} perfil(is) na fila` : "fila vazia"} />
       </dl>
+      {usage.budgetBlocked && (
+        <p role="alert" className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+          Teto mensal atingido: a próxima análise (≈ US$ {usage.nextEstimateUsd.toFixed(4)}) passaria do limite. Novas análises estão pausadas — os perfis continuam na fila, sem erro, até você aumentar o teto ou o mês virar.
+        </p>
+      )}
+      <BudgetForm current={usage.budgetSource === "settings" ? usage.budgetUsd : null} source={usage.budgetSource} envValue={usage.budgetSource === "env" ? usage.budgetUsd : null} />
       {pct != null && (
         <div className="h-2 rounded-full bg-surface-muted" role="meter" aria-label="Uso do teto mensal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
           <div className={`h-2 rounded-full ${pct >= 90 ? "bg-danger" : "bg-series-1"}`} style={{ width: `${pct}%` }} />
@@ -76,7 +88,7 @@ export function AiSettingsCard({ configured, usage, queued }: { configured: bool
         <li>Perfis sem bio, posts ou métricas não são enviados à IA (custo zero).</li>
         <li>Se os dados do perfil e as regras da agência não mudaram, a análise anterior é reaproveitada sem nova chamada.</li>
         <li>O prompt de regras fica em cache na Anthropic: chamadas seguidas pagam uma fração por ele.</li>
-        <li>Defina AI_MONTHLY_BUDGET_USD para um teto mensal: ao atingir, novas análises param automaticamente. O valor é uma estimativa; a fatura oficial está no Console da Anthropic.</li>
+        <li>O teto é preventivo: antes de cada análise o sistema soma o gasto do mês com a estimativa da próxima chamada e não a executa se passar do limite. Os custos são estimativas pelo preço público; a fatura oficial está no Console da Anthropic.</li>
       </ul>
     </div>
   );
@@ -89,5 +101,37 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
       <dd className="text-lg font-semibold tabular-nums">{value}</dd>
       {hint && <dd className="text-xs text-muted-foreground">{hint}</dd>}
     </div>
+  );
+}
+
+function BudgetForm({ current, source, envValue }: { current: number | null; source: string; envValue: number | null }) {
+  const [value, setValue] = useState(current != null ? String(current) : "");
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  const router = useRouter();
+  return (
+    <form
+      className="flex flex-col gap-2 sm:flex-row sm:items-end"
+      onSubmit={(e) => {
+        e.preventDefault();
+        start(async () => {
+          const r = await setAiBudgetAction(value);
+          if (r.ok) toast("success", r.message);
+          else toast("error", r.error);
+          router.refresh();
+        });
+      }}
+    >
+      <div className="flex flex-1 flex-col gap-1.5">
+        <Label htmlFor="ai-budget">Teto mensal de IA (US$)</Label>
+        <Input id="ai-budget" inputMode="decimal" placeholder={envValue != null ? `Servidor: ${envValue.toFixed(2)}` : "Sem teto"} value={value} onChange={(e) => setValue(e.target.value)} />
+        <p className="text-xs text-muted-foreground">
+          {source === "settings" ? "Definido aqui." : source === "env" ? "Valendo o valor do servidor (AI_MONTHLY_BUDGET_USD). Um valor aqui tem prioridade." : "Nenhum teto: recomendamos definir um."} Deixe vazio para remover.
+        </p>
+      </div>
+      <Button type="submit" size="sm" variant="secondary" disabled={pending} className="sm:mb-6">
+        {pending ? <Loader2 className="animate-spin" /> : <Save />} Salvar teto
+      </Button>
+    </form>
   );
 }
