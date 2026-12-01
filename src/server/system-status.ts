@@ -124,7 +124,7 @@ export const ROADMAP = [
   { phase: "A", title: "Versão simplificada", description: "Prospecções, 6 etapas de status, critérios diretos, abas de resultado", status: "done" },
   { phase: "B", title: "Seus modelos de mensagem", description: "Vários modelos por estilo (profissional, casual, estratégico) e idioma, marcadores validados, prévia", status: "done" },
   { phase: "C", title: "Personalização com IA", description: "Preenche os seus modelos com dados reais do perfil, com citação verificada e teto de custo", status: "done" },
-  { phase: "D", title: "Revisão e contato", description: "Revisar, aprovar, copiar, marcar como enviado, aviso de contato duplicado", status: "next" },
+  { phase: "D", title: "Revisão e contato", description: "Revisar, aprovar, copiar, marcar como enviado, aviso de contato duplicado", status: "done" },
 ] as const;
 
 /** Adiado para versão futura: login multiusuário (Supabase Auth) e convites de equipe. */

@@ -255,6 +255,18 @@ Os novos status foram **acrescentados** ao enum, sem renomear nem apagar nada. N
 - **Custo:** o diálogo mostra antes se haverá chamada e qual a estimativa. O teto mensal é verificado **antes** da chamada; se estiver atingido, nenhuma chamada é feita e os marcadores de IA ficam sem dado, com aviso. Se nada mudou desde a última preparação, o resultado anterior é **reaproveitado sem custo** (a opção "Preparar de novo mesmo sem mudanças" força uma nova chamada). O uso é registrado em `ai_usage` (finalidade `messages`).
 - **Rastreabilidade:** cada mensagem guarda o modelo usado, os marcadores sem dado e a origem de cada valor ("De onde veio cada dado"). As preparações anteriores ficam no histórico. **Nada é enviado.**
 
+### Etapa D: revisão e contato (envio sempre manual)
+- **Mensagens → Fila de abordagem:** Para revisar, Aprovadas (aguardando o seu envio), Enviadas e Qualificados sem mensagem. Cada item mostra a prospecção de origem e um aviso de "já contatado".
+- **No perfil, para cada mensagem:**
+  - **Editar** o texto.
+  - **Aprovar esta** (uma por preparação). A aprovação é **bloqueada** enquanto houver `[[marcador]]` sem dado; aprovar leva o perfil para "Aprovado".
+  - **Copiar texto**, **Abrir conversa** (`ig.me`) ou **Abrir perfil**.
+  - **Marcar como enviada**, com o canal (Direct, resposta a Story, comentário ou outro) e a data. Isso cria o evento de contato vinculado à mensagem e à prospecção de origem e leva o perfil para "Contatado". Dois cliques simultâneos geram um único registro.
+  - **Desfazer aprovação** ou **Descartar**. Uma mensagem já enviada fica como registro e não muda.
+- **Contato duplicado:** se o perfil já foi contatado (por envio registrado ou por status marcado à mão), o perfil e o diálogo de preparação avisam e mostram **data, prospecção de origem, canal, mensagem usada e histórico**. Aprovar e marcar como enviada pedem **confirmação explícita**. A nova abordagem fica registrada como "Nova abordagem enviada", e a auditoria marca a confirmação.
+- **Resposta recebida:** um registro manual, com anotação, leva o perfil para "Respondeu". Etapas nunca são rebaixadas.
+- Nada é enviado pela plataforma: não há DM, comentário nem resposta a Story automáticos.
+
 ## Métricas do painel (definições)
 
 | Indicador | Definição |
@@ -283,7 +295,7 @@ dia (7 e 30 dias), semana (90 dias) ou mês (12 meses e "Tudo") no fuso `APP_TIM
 | 3 | Gestão de influenciadores e importação CSV/Excel | ✅ |
 | 4 | Descoberta por hashtag no Instagram (Meta Graph API) | ✅ |
 | 5 | Análise e score com IA (Claude) | ✅ |
-| 6 | Prospecção inteligente: 6.0 status ✅ · 6.1 campanhas ✅ · 6.2 execução em segundo plano ✅ · 6.3 país, orçamento, reabertura e atividade ✅ · Versão 1: Etapa A (simplificação) ✅ · Etapa B (modelos) ✅ · Etapa C (personalização) ✅ · D revisão e contato em andamento | Em andamento |
+| 6 | Prospecção inteligente: 6.0 status ✅ · 6.1 campanhas ✅ · 6.2 execução em segundo plano ✅ · 6.3 país, orçamento, reabertura e atividade ✅ · Versão 1: Etapa A (simplificação) ✅ · Etapa B (modelos) ✅ · Etapa C (personalização) ✅ · Etapa D (revisão e contato) ✅ | Em andamento |
 | 7 | CRM de prospecção e campanhas | |
 | 8 | Análises avançadas e relatórios | |
 | Futura | Autenticação multiusuário (Supabase Auth) e equipe | Adiada |
