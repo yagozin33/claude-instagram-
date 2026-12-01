@@ -122,8 +122,8 @@ export const ROADMAP = [
   { phase: "5", title: "Análise e score com IA", description: "Score 0–100, categoria, justificativa, ranking de prioridade", status: "done" },
   { phase: "6", title: "Prospecção em segundo plano", description: "Prospecções por hashtag, qualificação, país com evidência, atividade, teto de IA", status: "done" },
   { phase: "A", title: "Versão simplificada", description: "Prospecções, 6 etapas de status, critérios diretos, abas de resultado", status: "done" },
-  { phase: "B", title: "Seus modelos de mensagem", description: "Vários modelos por estilo (profissional, casual, estratégico) e idioma", status: "next" },
-  { phase: "C", title: "Personalização com IA", description: "Preenche os seus modelos com dados reais do perfil, sem inventar", status: "pending" },
+  { phase: "B", title: "Seus modelos de mensagem", description: "Vários modelos por estilo (profissional, casual, estratégico) e idioma, marcadores validados, prévia", status: "done" },
+  { phase: "C", title: "Personalização com IA", description: "Preenche os seus modelos com dados reais do perfil, sem inventar", status: "next" },
   { phase: "D", title: "Revisão e contato", description: "Revisar, aprovar, copiar, marcar como enviado, aviso de contato duplicado", status: "pending" },
 ] as const;
 

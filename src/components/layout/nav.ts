@@ -23,6 +23,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Painel", icon: LayoutDashboard },
   { href: "/prospeccoes", label: "Prospecções", icon: Search },
   { href: "/influenciadores", label: "Influenciadores", icon: Users },
-  { href: "/mensagens", label: "Mensagens", icon: MessageSquareText, comingSoon: "Em breve" },
+  { href: "/mensagens", label: "Mensagens", icon: MessageSquareText },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];

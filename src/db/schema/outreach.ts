@@ -46,3 +46,26 @@ export const outreachMessages = pgTable(
     index("outreach_campaign_idx").on(t.campaignId),
   ],
 );
+
+/**
+ * Modelos de mensagem do usuário (Etapa B). Vários por estilo e idioma; o texto
+ * fica no banco, nunca no código. Marcadores [[...]] são validados contra
+ * `src/lib/messages/placeholders.ts`. No máximo um modelo padrão por estilo+idioma.
+ */
+export const messageTemplates = pgTable(
+  "message_templates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    style: messageStyleEnum("style").notNull(),
+    language: messageLanguageEnum("language").notNull(),
+    body: text("body").notNull(),
+    isDefault: boolean("is_default").notNull().default(false),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    index("message_templates_style_lang_idx").on(t.style, t.language),
+    uniqueIndex("message_templates_default_uq").on(t.style, t.language).where(sql`${t.isDefault}`),
+  ],
+);

@@ -85,6 +85,13 @@
       "when": 1796087039549,
       "tag": "0011_rls_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796089369843,
+      "tag": "0012_message_templates",
+      "breakpoints": true
     }
   ]
 }

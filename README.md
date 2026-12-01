@@ -233,6 +233,19 @@ Os novos status foram **acrescentados** ao enum, sem renomear nem apagar nada. N
 - **"Rejeitar" virou "Arquivar"** (tira da lista e pode ser restaurado), para não confundir com a etapa "Descartado".
 - **Painel:** indicadores de prospecção (descobertos, analisados, alto potencial, aprovados, contatados, taxa de resposta). Parcerias e interessados saíram.
 
+### Etapa B: modelos de mensagem
+- **Mensagens → Modelos:** cadastrar, editar, excluir (com confirmação), duplicar e escolher o **modelo padrão** de cada estilo e idioma. Pode haver vários modelos por estilo (Profissional, Casual, Estratégico) e idioma (pt, es, en), todos salvos no banco (`message_templates`, com RLS), sem mudar código. Toda alteração fica na auditoria, e o texto de um modelo excluído fica guardado nela.
+- **Marcadores** (lista em `src/lib/messages/placeholders.ts`, clicáveis no editor):
+  - **Dados do perfil:** `[[nome]]`, `[[usuário]]`, `[[nicho]]`, `[[cidade]]` e `[[seguidores]]`.
+  - **Sua agência:** `[[agência]]` e `[[assinatura]]`.
+  - **Personalizados pela IA na Etapa C:** `[[conteúdo recente]]` e `[[destaque do perfil]]`.
+  - **Escrita:** acento, maiúsculas e separador não importam.
+- **Validação:** marcador desconhecido (com sugestão, ex.: `[[nme]]` → `[[nome]]`), marcador vazio, colchete sem par, texto vazio ou acima de 2.000 caracteres impedem o salvamento. Avisos que não bloqueiam: modelo sem marcadores, mensagem longa e nome da agência ou assinatura vazios em Configurações.
+- **Prévia** (no editor e na lista): com um exemplo fictício (sempre rotulado) ou com um perfil real da base.
+  - Cada marcador mostra o valor real ou "sem dado", com o motivo. Nada é inventado.
+  - Os marcadores de IA mostram em qual dado real a Etapa C vai se basear (ex.: a legenda do último post).
+  - A prévia não chama a IA e não tem custo.
+
 ## Métricas do painel (definições)
 
 | Indicador | Definição |
@@ -261,7 +274,7 @@ dia (7 e 30 dias), semana (90 dias) ou mês (12 meses e "Tudo") no fuso `APP_TIM
 | 3 | Gestão de influenciadores e importação CSV/Excel | ✅ |
 | 4 | Descoberta por hashtag no Instagram (Meta Graph API) | ✅ |
 | 5 | Análise e score com IA (Claude) | ✅ |
-| 6 | Prospecção inteligente: 6.0 status ✅ · 6.1 campanhas ✅ · 6.2 execução em segundo plano ✅ · 6.3 país, orçamento, reabertura e atividade ✅ · Versão 1: Etapa A (simplificação) ✅ · B modelos, C personalização, D revisão e contato em andamento | Em andamento |
+| 6 | Prospecção inteligente: 6.0 status ✅ · 6.1 campanhas ✅ · 6.2 execução em segundo plano ✅ · 6.3 país, orçamento, reabertura e atividade ✅ · Versão 1: Etapa A (simplificação) ✅ · Etapa B (modelos) ✅ · C personalização, D revisão e contato em andamento | Em andamento |
 | 7 | CRM de prospecção e campanhas | |
 | 8 | Análises avançadas e relatórios | |
 | Futura | Autenticação multiusuário (Supabase Auth) e equipe | Adiada |
