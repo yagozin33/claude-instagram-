@@ -116,7 +116,9 @@ export async function listSessions(db: Database, limit = 50) {
     .select({ sessionId: searchSessionHashtags.sessionId, tag: hashtags.tag, status: searchSessionHashtags.status })
     .from(searchSessionHashtags)
     .innerJoin(hashtags, eq(hashtags.id, searchSessionHashtags.hashtagId))
-    .where(inArray(searchSessionHashtags.sessionId, rows.map((r) => r.id)));
+    .where(inArray(searchSessionHashtags.sessionId, rows.map((r) => r.id)))
+    // Ordem estável (antes vinha na ordem física do banco, que muda após atualizações).
+    .orderBy(asc(hashtags.tag));
   const pending = await db
     .select({ sessionId: sessionCandidates.sessionId, n: sql<number>`count(*)::int` })
     .from(sessionCandidates)
