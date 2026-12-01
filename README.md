@@ -269,7 +269,7 @@ Os novos status foram **acrescentados** ao enum, sem renomear nem apagar nada. N
 
 ### Homologação (teste real)
 Guia completo em [`docs/HOMOLOGACAO.md`](docs/HOMOLOGACAO.md). Ele cobre:
-- a publicação no Supabase, na Vercel e no Railway a partir da branch `fase-6-prospeccao`;
+- a publicação no Supabase e no Railway (app e worker) a partir da branch `fase-6-prospeccao`;
 - as variáveis de ambiente de cada serviço;
 - o app da Meta e os custos;
 - o roteiro do primeiro teste.

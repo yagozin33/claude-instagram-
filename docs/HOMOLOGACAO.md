@@ -4,17 +4,19 @@ Ambiente independente para validar a plataforma com a **API real da Meta** e a *
 antes de qualquer merge na `main`. Tudo roda a partir da branch **`fase-6-prospeccao`**.
 
 ```
- Navegador ──HTTPS──▶ Vercel (Next.js: telas, OAuth da Meta, ações)
-                         │  DATABASE_URL (pooler "transaction", porta 6543)
+ Navegador ──HTTPS──▶ Railway · serviço "web" (Next.js: telas, OAuth da Meta, ações)
+                         │  antes de cada deploy: npm run db:migrate
+                         │  DATABASE_URL (pooler "session", porta 5432)
                          ▼
                    Supabase (Postgres, região São Paulo)
                          ▲  DATABASE_URL (pooler "session", porta 5432)
                          │
-                   Railway (worker: prospecções, descoberta, atividade, análises)
-                         │  antes de cada deploy: npm run db:migrate
+                   Railway · serviço "worker" (prospecções, descoberta, atividade, análises)
                          ▼
           graph.facebook.com (Meta)      api.anthropic.com (Claude)
 ```
+
+**Hospedagem decidida:** app e worker no **Railway** (plano Hobby, autorizado). A Vercel não é usada.
 
 - **Nada é enviado ao Instagram pela plataforma.** O envio de mensagens é sempre manual.
 - **Chaves e tokens** ficam só nas variáveis de ambiente dos serviços. Nunca no código, no Git ou em mensagens.
@@ -27,8 +29,7 @@ antes de qualquer merge na `main`. Tudo roda a partir da branch **`fase-6-prospe
 | Serviço | Plano | Custo | Observação |
 |---|---|---|---|
 | Supabase | Free | US$ 0 | 500 MB de banco. Projetos sem atividade por ~1 semana são **pausados** (dá para reativar). |
-| Railway | Hobby | **US$ 5/mês** (inclui US$ 5 de uso) | Necessário para o worker ficar ligado. O plano Free (US$ 1 de uso, serviços que dormem) não serve para o worker. |
-| Vercel | Hobby | US$ 0 | **Uso pessoal e não comercial.** Ferramenta de agência é uso comercial, o que exige o plano **Pro** (pago, por usuário). Alternativa: hospedar o app também no Railway (ver item 3B). |
+| Railway | Hobby (**autorizado**) | **US$ 5/mês** (inclui US$ 5 de uso) | App + worker. O uso acima de US$ 5 é cobrado por consumo (CPU/memória/rede). Defina um limite de uso em Workspace → Usage. |
 | Meta (Graph API) | — | US$ 0 | Sujeita a limites de uso e à cota de 30 hashtags/7 dias. |
 | Anthropic | Pago por uso | Variável | Estimativa por perfil: análise ≈ US$ 0,01–0,05; preparação das 3 mensagens com marcadores de IA ≈ US$ 0,01–0,03. Defina o **teto mensal** em Configurações e um limite de gasto no Console da Anthropic. |
 
@@ -39,57 +40,40 @@ Para um teste pequeno (1–2 hashtags, 10–30 perfis), o gasto de IA esperado f
 ## 1. Supabase (banco)
 
 1. Crie um projeto em supabase.com: nome `prospecta-homolog`, região **South America (São Paulo)** e uma senha forte para o banco (guarde num gerenciador de senhas).
-2. Em **Project Settings → Database → Connection string**, copie duas URLs:
-   - **Transaction pooler** (porta **6543**): vai para a **Vercel**.
-   - **Session pooler** (porta **5432**): vai para o **Railway** (worker e migrations). O pooler funciona por IPv4, o que evita problemas de rede.
-3. Não é preciso rodar SQL manualmente. As 15 migrations (`drizzle/0000` a `0014`) são aplicadas pelo Railway antes de cada deploy (`preDeployCommand`), e todas as tabelas ficam com **RLS ativo**.
+2. Em **Project Settings → Database → Connection string**, copie a URL do **Session pooler** (porta **5432**). Ela vai para os dois serviços do Railway. O pooler funciona por IPv4, o que evita problemas de rede.
+3. Não é preciso rodar SQL manualmente. As 15 migrations (`drizzle/0000` a `0014`) são aplicadas pelo serviço `web` antes de cada deploy, e todas as tabelas ficam com **RLS ativo**.
 
-## 2. Railway (worker)
+## 2. Railway (app + worker)
 
-1. railway.com → **New Project → Deploy from GitHub repo** → `claude-instagram-`.
-2. No serviço criado, em **Settings → Source**, escolha a branch **`fase-6-prospeccao`**.
-3. O arquivo `railway.json` já define:
-   - build: `npm run typecheck` (o worker não precisa do build do Next);
-   - **antes de cada deploy:** `npm run db:migrate`;
-   - **start:** `npm run worker`;
-   - reinício automático em caso de falha.
-4. Em **Variables**, cadastre as variáveis da tabela do item 4 (coluna Railway).
-5. O serviço **não precisa de domínio público**: o worker não recebe requisições.
+1. railway.com → **New Project → Deploy from GitHub repo** → `claude-instagram-`. Nome sugerido: `prospecta-homolog`.
+2. Crie **dois serviços** a partir do mesmo repositório (o segundo com **+ New → GitHub Repo**) e configure cada um:
 
-## 3A. Vercel (app)
+| Configuração | Serviço `web` | Serviço `worker` |
+|---|---|---|
+| Settings → Source → Branch | `fase-6-prospeccao` | `fase-6-prospeccao` |
+| Settings → Config-as-code → arquivo | `railway.web.json` | `railway.worker.json` |
+| Build | `npm run build` | `npm run typecheck` |
+| Antes do deploy | `npm run db:migrate` | — |
+| Start | `npm start` | `npm run worker` |
+| Verificação de saúde | `/api/health` | — |
+| Domínio público | **Settings → Networking → Generate Domain** | não precisa |
 
-1. vercel.com → **Add New → Project** → importe `claude-instagram-`. Crie um projeto separado, por exemplo `prospecta-homolog`.
-2. Em **Settings → Git → Production Branch**, use **`fase-6-prospeccao`**. A `main` não é usada.
-3. O `vercel.json` fixa a região **gru1** (São Paulo), perto do Supabase.
-4. Cadastre as variáveis da tabela do item 4 (coluna Vercel) e faça o deploy.
-5. Anote a URL final (ex.: `https://prospecta-homolog.vercel.app`). Ela é o `APP_URL` e a base do callback da Meta.
-
-## 3B. Alternativa sem Vercel: app também no Railway
-
-Para evitar o plano Pro da Vercel no teste, crie no mesmo projeto do Railway um **segundo serviço** a partir do mesmo repositório e branch, com:
-
-| Configuração | Valor |
-|---|---|
-| Build Command | `npm run build` |
-| Start Command | `npm start` |
-| Pre-deploy | vazio (as migrations já rodam no worker) |
-| Domínio | **Settings → Networking → Generate Domain** |
-
-Use a URL gerada como `APP_URL`. Esse serviço consome parte dos US$ 5 de uso do Hobby (e o que passar disso é cobrado por uso).
+3. As migrations rodam **só no `web`**, para não haver duas execuções ao mesmo tempo. Se o worker subir antes das tabelas existirem, ele registra o erro e tenta de novo sozinho.
+4. A URL gerada para o `web` (ex.: `https://prospecta-homolog.up.railway.app`) é o `APP_URL` e a base do callback da Meta.
 
 ## 4. Variáveis de ambiente
 
 Gere os segredos **no seu computador**, com `openssl rand -base64 32` (um valor diferente para cada um), e cole direto no painel de cada serviço.
 
-| Variável | Vercel | Railway | Valor |
+| Variável | `web` | `worker` | Valor |
 |---|---|---|---|
-| `NODE_ENV` | (automático) | `production` | — |
-| `DATABASE_URL` | ✅ | ✅ | Vercel: pooler **transaction** (6543). Railway: pooler **session** (5432). |
+| `NODE_ENV` | `production` | `production` | — |
+| `DATABASE_URL` | ✅ | ✅ | Pooler **session** do Supabase (porta 5432, IPv4). A mesma URL nos dois. |
 | `APP_URL` | ✅ | ✅ | URL pública do app (sem barra no final) |
 | `APP_TIMEZONE` | ✅ | ✅ | `America/Sao_Paulo` |
 | `ADMIN_PASSWORD` | ✅ | — | Senha forte de acesso ao painel |
 | `SESSION_SECRET` | ✅ | — | `openssl rand -base64 32` |
-| `ENCRYPTION_KEY` | ✅ | ✅ | `openssl rand -base64 32`. **O mesmo valor nos dois**: o worker precisa ler o token do Instagram. |
+| `ENCRYPTION_KEY` | ✅ | ✅ | `openssl rand -base64 32`. **O mesmo valor nos dois**: o worker precisa ler o token do Instagram. Dica: use uma *Shared Variable* do projeto. |
 | `META_APP_ID` | ✅ | ✅ | Painel do app da Meta → Configurações → Básico |
 | `META_APP_SECRET` | ✅ | ✅ | idem (chave secreta) |
 | `META_GRAPH_API_VERSION` | ✅ | ✅ | `v23.0` |
@@ -97,7 +81,7 @@ Gere os segredos **no seu computador**, com `openssl rand -base64 32` (um valor 
 | `AI_MODEL` | ✅ | ✅ | `claude-opus-5-5` (padrão). Para gastar menos: `claude-sonnet-5-5`. |
 | `AI_EFFORT` | ✅ | ✅ | `medium` |
 | `AI_MONTHLY_BUDGET_USD` | ✅ | ✅ | Ex.: `5`. Pode ser ajustado depois na tela. |
-| `DISCOVERY_WORKER` | `off` | — | O worker roda no Railway, não na Vercel. |
+| `DISCOVERY_WORKER` | `off` | — | O app não roda o worker; quem roda é o serviço `worker`. |
 | `DISCOVERY_MIN_INTERVAL_MS` | — | ✅ | `1500` |
 | `LOG_LEVEL` | ✅ | ✅ | `info` |
 
@@ -162,6 +146,6 @@ Em **Configurações → Inteligência artificial**, use **Verificar chave**. Is
 | Erro de redirecionamento no login da Meta | A URI no app da Meta difere de `APP_URL/api/integrations/meta/callback` |
 | "Permissão ausente" na hashtag (código 10) | Instagram Public Content Access sem acesso padrão, ou sua conta sem papel no app |
 | Business Discovery código 110 | O @ não é conta profissional |
-| Worker não processa | `ENCRYPTION_KEY` diferente entre Vercel e Railway, ou `DATABASE_URL` errada no Railway |
-| Análises paradas | Teto de IA atingido (aviso em Configurações) ou `ANTHROPIC_API_KEY` ausente no Railway |
+| Worker não processa | `ENCRYPTION_KEY` diferente entre `web` e `worker`, ou `DATABASE_URL` errada no `worker` |
+| Análises paradas | Teto de IA atingido (aviso em Configurações) ou `ANTHROPIC_API_KEY` ausente no `worker` |
 | Banco "pausado" | Supabase Free pausa projetos inativos. Reative no painel. |
