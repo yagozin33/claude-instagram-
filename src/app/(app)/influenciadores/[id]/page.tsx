@@ -174,7 +174,7 @@ export default async function InfluencerPage({ params }: { params: Promise<{ id:
               <CardTitle>Mensagens de abordagem</CardTitle>
             </CardHeader>
             <CardContent>
-              <MessagesPanel influencerId={i.id} username={i.username} isDemo={i.isDemo} messages={prepared} contact={contactStatus} email={i.publicEmail} />
+              <MessagesPanel influencerId={i.id} username={i.username} isDemo={i.isDemo} messages={prepared} contact={contactStatus} />
             </CardContent>
           </Card>
 
