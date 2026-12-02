@@ -1,6 +1,5 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean,
   numeric,
   bigserial,
   integer,
@@ -56,17 +55,6 @@ export const agencySettings = pgTable("agency_settings", {
   aiMonthlyBudgetUsd: numeric("ai_monthly_budget_usd", { precision: 10, scale: 2, mode: "number" }),
   /** Perfil "ativo" = publicou nos últimos N dias (editável). */
   activityWindowDays: integer("activity_window_days").notNull().default(30),
-  // ─── Robô de e-mail (prospecção por e-mail comercial público) ───
-  /** Chave geral: desligada, nenhum e-mail automático sai (os de cada prospecção também param). */
-  emailAutoEnabled: boolean("email_auto_enabled").notNull().default(false),
-  /** Limites definidos por você (sem padrão automático). */
-  emailHourlyLimit: integer("email_hourly_limit"),
-  emailDailyLimit: integer("email_daily_limit"),
-  /** Janela de envio, horas no fuso APP_TIMEZONE (início inclusivo, fim exclusivo). */
-  emailWindowStart: smallint("email_window_start").notNull().default(9),
-  emailWindowEnd: smallint("email_window_end").notNull().default(19),
-  /** Assunto com marcadores de perfil/agência (ex.: "Parceria com a [[agência]]"). */
-  emailSubject: text("email_subject").notNull().default(""),
   updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
   ...timestamps,
 });

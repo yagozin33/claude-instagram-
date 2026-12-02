@@ -5,9 +5,6 @@ import { runCampaignTick } from "@/server/campaigns/orchestrator";
 import { processActivityQueue } from "@/server/activity/service";
 import { saveProviderProfile } from "@/server/influencers/service";
 import { makeMetaEngineDeps } from "./deps";
-import { getEmailSender } from "@/server/email/sender";
-import { processEmailRobot } from "@/server/email/robot";
-import { getPersonalizer } from "@/server/messages/generate";
 import { runWorkerTick } from "./engine";
 
 const log = childLogger("discovery.worker");
@@ -58,9 +55,6 @@ export function startDiscoveryWorker(db: Database) {
           delay = BUSY_MS;
         }
       }
-      // Robô de e-mail (só com a chave geral ligada, SMTP configurado e dentro dos limites).
-      const e = await processEmailRobot(db, getEmailSender(), getPersonalizer());
-      if ("influencerId" in e) log.info({ influencerId: e.influencerId, status: e.status }, "email robot step");
     } catch (err) {
       log.error({ err }, "worker tick failed");
     }

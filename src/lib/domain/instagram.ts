@@ -89,15 +89,3 @@ export function profileUrl(username: string) {
 export function directMessageUrl(username: string) {
   return `https://ig.me/m/${username}`;
 }
-
-/**
- * E-mail comercial publicado na bio (dado público). Retorna o primeiro e-mail
- * válido em minúsculas, ou null. Não adivinha nem completa nada.
- */
-export function extractEmail(text: string | null | undefined): string | null {
-  if (!text) return null;
-  const m = text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,24}/);
-  if (!m) return null;
-  const email = m[0].replace(/\.+$/, "").toLowerCase();
-  return /\.(png|jpe?g|gif|webp)$/.test(email) ? null : email;
-}

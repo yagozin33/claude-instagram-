@@ -106,13 +106,6 @@
       "when": 1796097508574,
       "tag": "0014_contact_channels",
       "breakpoints": true
-    },
-    {
-      "idx": 15,
-      "version": "7",
-      "when": 1796172051046,
-      "tag": "0015_email_robot",
-      "breakpoints": true
     }
   ]
 }

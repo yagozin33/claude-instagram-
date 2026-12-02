@@ -52,16 +52,6 @@ const schema = z.object({
   /** ID da conta Instagram Business que executa as consultas. */
   META_IG_USER_ID: optionalString,
 
-  // E-mail de prospecção (SMTP da sua conta: Gmail com "senha de app", Outlook ou e-mail do domínio)
-  SMTP_HOST: optionalString,
-  SMTP_PORT: z.coerce.number().int().positive().default(465),
-  /** true = TLS direto (porta 465); false = STARTTLS (porta 587). */
-  SMTP_SECURE: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
-  SMTP_USER: optionalString,
-  SMTP_PASS: optionalString,
-  /** Remetente exibido, ex.: "Ana · Studio Aurora <ana@studioaurora.com>". Vazio = SMTP_USER. */
-  EMAIL_FROM: optionalString,
-
   // Worker de descoberta
   /** "inline" roda o worker dentro do servidor Next.js (bom para um único servidor/local). */
   DISCOVERY_WORKER: z.enum(["off", "inline"]).default("off"),
