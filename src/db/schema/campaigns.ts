@@ -14,7 +14,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { timestamps, users } from "./core";
-import { campaignDecisionEnum, campaignStatusEnum, messageLanguageEnum, nicheEnum } from "./enums";
+import { campaignDecisionEnum, campaignStatusEnum, messageLanguageEnum, messageStyleEnum, nicheEnum } from "./enums";
 import { influencers } from "./influencers";
 
 export type CampaignFiltersJson = { version?: number; values?: Record<string, unknown> };
@@ -61,6 +61,9 @@ export const campaigns = pgTable(
     nextRunAt: timestamp("next_run_at", { withTimezone: true }),
     leaseUntil: timestamp("lease_until", { withTimezone: true }),
     waitingReason: text("waiting_reason"),
+    /** Robô de e-mail desta prospecção: envia aos qualificados com e-mail comercial público. */
+    autoEmail: boolean("auto_email").notNull().default(false),
+    autoEmailStyle: messageStyleEnum("auto_email_style"),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     ...timestamps,
   },

@@ -14,7 +14,7 @@ import {
   outreachMessages,
   statusHistory,
 } from "@/db/schema";
-import { extractHashtags, parseUsername } from "@/lib/domain/instagram";
+import { extractEmail, extractHashtags, parseUsername } from "@/lib/domain/instagram";
 import { NICHES, SELECTABLE_STATUSES, type InfluencerStatus } from "@/lib/domain/labels";
 import { computeProfileMetrics } from "@/lib/domain/metrics";
 import { childLogger } from "@/lib/logger";
@@ -241,6 +241,11 @@ export async function saveProviderProfile(
     metricsSource: opts.metricsSource,
     createdBy: opts.actorId ?? null,
   });
+
+  // E-mail comercial publicado na bio: só preenche se ainda não houver um (nunca sobrescreve o informado por você).
+  const bioEmail = extractEmail(p.biography);
+  if (bioEmail && !influencer.publicEmail)
+    await db.update(influencers).set({ publicEmail: bioEmail }).where(and(eq(influencers.id, influencer.id), isNull(influencers.publicEmail)));
 
   let postsSaved = 0;
   for (const post of p.posts) {

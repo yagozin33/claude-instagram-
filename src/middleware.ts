@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { accessMode, SESSION_COOKIE, sessionSecret, verifySessionToken } from "@/lib/auth/session";
 
 /** Rotas acessíveis sem sessão. */
-const PUBLIC_PATHS = ["/entrar", "/api/health"];
+const PUBLIC_PATHS = ["/entrar", "/api/health", "/descadastro", "/api/email/unsubscribe"];
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;

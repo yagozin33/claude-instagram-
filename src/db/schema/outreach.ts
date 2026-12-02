@@ -79,3 +79,43 @@ export const messageTemplates = pgTable(
     uniqueIndex("message_templates_default_uq").on(t.style, t.language).where(sql`${t.isDefault}`),
   ],
 );
+
+/**
+ * Envios por e-mail (manuais e do robô). A linha "sending"/"sent" é a trava contra
+ * envio duplicado: o índice único parcial impede dois envios ao mesmo perfil.
+ */
+export const emailSends = pgTable(
+  "email_sends",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    influencerId: uuid("influencer_id")
+      .notNull()
+      .references(() => influencers.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id").references(() => outreachMessages.id, { onDelete: "set null" }),
+    campaignId: uuid("campaign_id").references(() => campaigns.id, { onDelete: "set null" }),
+    toEmail: text("to_email").notNull(),
+    /** sending → sent | failed | skipped */
+    status: text("status").$type<"sending" | "sent" | "failed" | "skipped">().notNull(),
+    automatic: boolean("automatic").notNull().default(false),
+    detail: text("detail"),
+    providerMessageId: text("provider_message_id"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("email_sends_one_per_influencer_uq").on(t.influencerId).where(sql`${t.status} IN ('sending','sent')`),
+    index("email_sends_status_time_idx").on(t.status, t.createdAt),
+  ],
+);
+
+/** Quem pediu para não receber mais e-mails (descadastro) — nunca mais recebe. */
+export const emailSuppressions = pgTable(
+  "email_suppressions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(),
+    reason: text("reason").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("email_suppressions_email_uq").on(t.email)],
+);
