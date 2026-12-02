@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, CheckCircle2, Copy, ExternalLink, Loader2, MessageCircle, Pencil, RefreshCw, Send, Sparkles, Trash2, Undo2, Wand2 } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Copy, ExternalLink, Loader2, Mail, MessageCircle, Pencil, RefreshCw, Send, Sparkles, Trash2, Undo2, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -14,6 +14,7 @@ import {
   unapproveMessageAction,
   type ReviewResult,
 } from "@/app/(app)/mensagens/review-actions";
+import { sendEmailNowAction } from "@/app/(app)/configuracoes/email-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -110,9 +111,12 @@ export function MessagesPanel({
   messages,
   isDemo,
   contact,
+  email = null,
 }: {
   influencerId: string;
   username: string;
+  /** E-mail comercial público (da bio ou informado por você). */
+  email?: string | null;
   messages: PreparedMessage[];
   isDemo: boolean;
   contact: ContactStatus;
@@ -288,7 +292,12 @@ export function MessagesPanel({
                           <ExternalLink /> Abrir perfil
                         </a>
                       </Button>
-                      <Button size="sm" disabled={pending} onClick={() => setSending({ id: m.id, channel: "instagram_dm", at: nowLocal() })}>
+                      {email && (
+                        <Button size="sm" disabled={pending} onClick={() => run((c) => sendEmailNowAction(m.id, c))} title={`Envia agora para ${email}`}>
+                          <Mail /> Enviar por e-mail
+                        </Button>
+                      )}
+                      <Button size="sm" variant={email ? "secondary" : "primary"} disabled={pending} onClick={() => setSending({ id: m.id, channel: "instagram_dm", at: nowLocal() })}>
                         <Send /> Marcar como enviada
                       </Button>
                       <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => unapproveMessageAction(m.id))}>

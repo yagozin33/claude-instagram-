@@ -6,6 +6,10 @@ import { getAgencySettings } from "@/server/settings";
 import { CheckCircle2, CircleDashed, Loader2 } from "lucide-react";
 import { checkDatabase, FUTURE_VERSION, getIntegrationStatuses, ROADMAP } from "@/server/system-status";
 import { AgencyForm } from "./agency-form";
+import { env } from "@/lib/env";
+import { EmailSettingsCard } from "@/components/settings/email-settings-card";
+import { sendingWindow } from "@/server/email/robot";
+import { smtpConfigured } from "@/server/email/sender";
 import { MetaDiagnostics } from "@/components/settings/meta-diagnostics";
 import { lastDiagnostics } from "@/server/meta/diagnostics";
 import { MetaCard } from "@/components/integrations/meta-card";
@@ -20,6 +24,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { meta } = await searchParams;
   const db = getDb();
   const [settings, integrations, health, metaStatus, aiUsage, aiQueue] = await Promise.all([getAgencySettings(db), getIntegrationStatuses(db), checkDatabase(db), getMetaStatus(db), getUsageSummary(db), queueSize(db)]);
+  const emailWin = await sendingWindow(db);
 
   return (
     <div className="space-y-8">
@@ -45,6 +50,28 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="mt-5">
             <MetaDiagnostics last={await lastDiagnostics(db)} connected={metaStatus.state === "connected"} />
           </div>
+        </CardContent>
+      </Card>
+
+      <Card id="email">
+        <CardHeader>
+          <CardTitle>E-mail de prospecção</CardTitle>
+          <CardDescription>Envio automático para influenciadores que publicam e-mail comercial na bio do Instagram.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <EmailSettingsCard
+            smtpReady={smtpConfigured()}
+            from={smtpConfigured() ? (env().EMAIL_FROM || env().SMTP_USER || null) : null}
+            enabled={settings.emailAutoEnabled}
+            hourly={settings.emailHourlyLimit}
+            daily={settings.emailDailyLimit}
+            windowStart={settings.emailWindowStart}
+            windowEnd={settings.emailWindowEnd}
+            subject={settings.emailSubject}
+            sentLastHour={emailWin.sentLastHour}
+            sentToday={emailWin.sentToday}
+            status={emailWin.reason}
+          />
         </CardContent>
       </Card>
 

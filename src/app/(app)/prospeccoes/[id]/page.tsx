@@ -21,6 +21,10 @@ import { getMetaStatus } from "@/server/meta/connection";
 import { env } from "@/lib/env";
 import { FILTERS, type FilterKey } from "@/lib/campaigns/filter-registry";
 import { ACTIVITY_LABELS, type InfluencerStatus } from "@/lib/domain/labels";
+import { EmailRobotCard } from "@/components/campaigns/email-robot-card";
+import { emailRobotStats } from "@/server/email/robot";
+import { smtpConfigured } from "@/server/email/sender";
+import { getAgencySettings } from "@/server/settings";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Prospecção" };
@@ -59,6 +63,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
   const c = await getCampaign(db, id);
   if (!c) notFound();
   const sp = await searchParams;
+  const [emailStats, emailSettings] = await Promise.all([emailRobotStats(getDb(), id), getAgencySettings(getDb())]);
   const editing = sp.editar === "1" && c.editable;
   const tab: ProfileTab = sp.aba && sp.aba in PROFILE_TABS ? (sp.aba as ProfileTab) : "qualificados";
   const [history, progress, meta, avg, spend] = await Promise.all([campaignHistory(db, id), getCampaignProgress(db, id, tab), getMetaStatus(db), averageAnalysisCost(db), getBudgetStatus(db)]);
@@ -254,6 +259,23 @@ export default async function CampaignPage({ params, searchParams }: { params: P
               </tbody>
             </table>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Robô de e-mail</CardTitle>
+          <CardDescription>Envia sozinho, dentro dos limites que você definiu, para os qualificados com e-mail comercial na bio.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <EmailRobotCard
+            campaignId={c.id}
+            enabled={c.autoEmail}
+            style={c.autoEmailStyle ?? "professional"}
+            globalEnabled={emailSettings.emailAutoEnabled}
+            smtpReady={smtpConfigured()}
+            stats={{ ...emailStats, recent: emailStats.recent.map((r) => ({ ...r, at: r.at.toISOString() })) }}
+          />
         </CardContent>
       </Card>
 
